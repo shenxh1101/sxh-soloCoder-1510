@@ -9,6 +9,8 @@ import {
   MessageSquare,
   Phone,
   FileText,
+  Heart,
+  AlertTriangle,
 } from 'lucide-react';
 import { useChildrenStore } from '../store/childrenStore';
 import { useAttendanceStore } from '../store/attendanceStore';
@@ -94,11 +96,16 @@ export function Attendance() {
 
   const selectChild = (child: Child) => {
     setSelectedChild(child);
+    setCheckInNote('');
+    setPickupNote('');
     if (activeTab === 'check-out') {
       const childGuardians = getGuardiansByChildId(child.id);
       if (childGuardians.length > 0) {
         setSelectedGuardianId(childGuardians[0].id);
         setSelectedGuardianName(childGuardians[0].name);
+      } else {
+        setSelectedGuardianId(null);
+        setSelectedGuardianName(null);
       }
     }
   };
@@ -237,6 +244,35 @@ export function Attendance() {
                   </p>
                 </div>
               </div>
+
+              {(selectedChild.allergies || selectedChild.medicationInfo || selectedChild.emergencyNotes) && (
+                <div className="bg-rose-50 rounded-xl p-4 border border-rose-100">
+                  <h4 className="flex items-center gap-2 text-sm font-semibold text-rose-700 mb-3">
+                    <AlertTriangle className="w-4 h-4" />
+                    健康提醒
+                  </h4>
+                  <div className="space-y-2 text-sm">
+                    {selectedChild.allergies && (
+                      <div className="flex gap-2">
+                        <span className="text-rose-500 font-medium shrink-0">过敏源：</span>
+                        <span className="text-rose-700">{selectedChild.allergies}</span>
+                      </div>
+                    )}
+                    {selectedChild.medicationInfo && (
+                      <div className="flex gap-2">
+                        <span className="text-rose-500 font-medium shrink-0">常用药：</span>
+                        <span className="text-rose-700">{selectedChild.medicationInfo}</span>
+                      </div>
+                    )}
+                    {selectedChild.emergencyNotes && (
+                      <div className="flex gap-2">
+                        <span className="text-rose-500 font-medium shrink-0">注意事项：</span>
+                        <span className="text-rose-700">{selectedChild.emergencyNotes}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {activeTab === 'check-in' && (
                 <>

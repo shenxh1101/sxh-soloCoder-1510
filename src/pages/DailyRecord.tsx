@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Save,
   StickyNote,
+  AlertTriangle,
 } from 'lucide-react';
 import { useChildrenStore } from '../store/childrenStore';
 import { useDailyRecordStore } from '../store/dailyRecordStore';
@@ -86,6 +87,13 @@ export function DailyRecord() {
 
   const isToday = selectedDate === getTodayDateString();
 
+  const hasHealthInfo = selectedChild && (
+    selectedChild.allergies ||
+    selectedChild.medicationInfo ||
+    selectedChild.emergencyNotes ||
+    selectedChild.healthNotes
+  );
+
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex items-center justify-between">
@@ -120,7 +128,8 @@ export function DailyRecord() {
           </div>
           <button
             onClick={() => changeDate(1)}
-            className="p-2.5 text-warm-500 hover:text-warm-700 hover:bg-warm-50 rounded-r-xl transition-colors"
+            disabled={isToday}
+            className="p-2.5 text-warm-500 hover:text-warm-700 hover:bg-warm-50 rounded-r-xl transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
@@ -158,192 +167,229 @@ export function DailyRecord() {
           <p className="text-warm-500">请先添加孩子信息</p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-6">
-          <div className="space-y-4">
-            <div className="bg-white rounded-2xl p-5 shadow-card border border-warm-100">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 bg-primary-100 rounded-xl flex items-center justify-center">
-                  <Utensils className="w-5 h-5 text-primary-600" />
+        <div className="space-y-4">
+          {hasHealthInfo && (
+            <div className="bg-rose-50 rounded-2xl p-5 border border-rose-100 shadow-card">
+              <h3 className="flex items-center gap-2 text-base font-semibold text-rose-700 mb-3">
+                <AlertTriangle className="w-5 h-5" />
+                健康提醒 · {selectedChild.name}
+              </h3>
+              <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
+                {selectedChild.allergies && (
+                  <div className="flex gap-2">
+                    <span className="text-rose-500 font-medium shrink-0">过敏源：</span>
+                    <span className="text-rose-700">{selectedChild.allergies}</span>
+                  </div>
+                )}
+                {selectedChild.medicationInfo && (
+                  <div className="flex gap-2">
+                    <span className="text-rose-500 font-medium shrink-0">常用药：</span>
+                    <span className="text-rose-700">{selectedChild.medicationInfo}</span>
+                  </div>
+                )}
+                {selectedChild.healthNotes && (
+                  <div className="flex gap-2">
+                    <span className="text-rose-500 font-medium shrink-0">健康状况：</span>
+                    <span className="text-rose-700">{selectedChild.healthNotes}</span>
+                  </div>
+                )}
+                {selectedChild.emergencyNotes && (
+                  <div className="flex gap-2">
+                    <span className="text-rose-500 font-medium shrink-0">注意事项：</span>
+                    <span className="text-rose-700">{selectedChild.emergencyNotes}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-6">
+            <div className="space-y-4">
+              <div className="bg-white rounded-2xl p-5 shadow-card border border-warm-100">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-10 h-10 bg-primary-100 rounded-xl flex items-center justify-center">
+                    <Utensils className="w-5 h-5 text-primary-600" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-warm-900">吃饭情况</h3>
                 </div>
-                <h3 className="text-lg font-semibold text-warm-900">吃饭情况</h3>
+
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-warm-600 mb-2">
+                      🌅 早餐
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      {mealOptions.map((option) => (
+                        <button
+                          key={option}
+                          onClick={() =>
+                            setFormData({ ...formData, breakfast: option })
+                          }
+                          className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                            formData.breakfast === option
+                              ? 'bg-primary-100 text-primary-700 ring-2 ring-primary-300'
+                              : 'bg-warm-50 text-warm-600 hover:bg-warm-100'
+                          }`}
+                        >
+                          {option}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-warm-600 mb-2">
+                      ☀️ 午餐
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      {mealOptions.map((option) => (
+                        <button
+                          key={option}
+                          onClick={() =>
+                            setFormData({ ...formData, lunch: option })
+                          }
+                          className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                            formData.lunch === option
+                              ? 'bg-primary-100 text-primary-700 ring-2 ring-primary-300'
+                              : 'bg-warm-50 text-warm-600 hover:bg-warm-100'
+                          }`}
+                        >
+                          {option}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-warm-600 mb-2">
+                      🌙 晚餐/点心
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      {mealOptions.map((option) => (
+                        <button
+                          key={option}
+                          onClick={() =>
+                            setFormData({ ...formData, dinner: option })
+                          }
+                          className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                            formData.dinner === option
+                              ? 'bg-primary-100 text-primary-700 ring-2 ring-primary-300'
+                              : 'bg-warm-50 text-warm-600 hover:bg-warm-100'
+                          }`}
+                        >
+                          {option}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-warm-600 mb-2">
-                    🌅 早餐
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    {mealOptions.map((option) => (
-                      <button
-                        key={option}
-                        onClick={() =>
-                          setFormData({ ...formData, breakfast: option })
-                        }
-                        className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
-                          formData.breakfast === option
-                            ? 'bg-primary-100 text-primary-700 ring-2 ring-primary-300'
-                            : 'bg-warm-50 text-warm-600 hover:bg-warm-100'
-                        }`}
-                      >
-                        {option}
-                      </button>
-                    ))}
+              <div className="bg-white rounded-2xl p-5 shadow-card border border-warm-100">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-10 h-10 bg-mint-100 rounded-xl flex items-center justify-center">
+                    <Moon className="w-5 h-5 text-mint-600" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-warm-900">午睡</h3>
+                    <p className="text-sm text-warm-500">
+                      {formData.napDuration > 0
+                        ? formatNapDuration(formData.napDuration)
+                        : '未设置'}
+                    </p>
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-warm-600 mb-2">
-                    ☀️ 午餐
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    {mealOptions.map((option) => (
-                      <button
-                        key={option}
-                        onClick={() =>
-                          setFormData({ ...formData, lunch: option })
-                        }
-                        className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
-                          formData.lunch === option
-                            ? 'bg-primary-100 text-primary-700 ring-2 ring-primary-300'
-                            : 'bg-warm-50 text-warm-600 hover:bg-warm-100'
-                        }`}
-                      >
-                        {option}
-                      </button>
-                    ))}
+                <div className="flex flex-wrap gap-2">
+                  {napOptions.map((hours) => (
+                    <button
+                      key={hours}
+                      onClick={() =>
+                        setFormData({ ...formData, napDuration: hours })
+                      }
+                      className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${
+                        formData.napDuration === hours
+                          ? 'bg-mint-500 text-white shadow-soft'
+                          : 'bg-warm-50 text-warm-600 hover:bg-mint-50 hover:text-mint-700'
+                      }`}
+                    >
+                      {hours === 0 ? '不睡' : formatNapDuration(hours)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div className="bg-white rounded-2xl p-5 shadow-card border border-warm-100">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-10 h-10 bg-sky-100 rounded-xl flex items-center justify-center">
+                    <Baby className="w-5 h-5 text-sky-600" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-warm-900">尿布</h3>
+                    <p className="text-sm text-warm-500">
+                      今天更换了 {formData.diaperCount} 次
+                    </p>
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-warm-600 mb-2">
-                    🌙 晚餐/点心
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    {mealOptions.map((option) => (
-                      <button
-                        key={option}
-                        onClick={() =>
-                          setFormData({ ...formData, dinner: option })
-                        }
-                        className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
-                          formData.dinner === option
-                            ? 'bg-primary-100 text-primary-700 ring-2 ring-primary-300'
-                            : 'bg-warm-50 text-warm-600 hover:bg-warm-100'
-                        }`}
-                      >
-                        {option}
-                      </button>
-                    ))}
+                <div className="flex flex-wrap gap-2">
+                  {diaperOptions.map((count) => (
+                    <button
+                      key={count}
+                      onClick={() =>
+                        setFormData({ ...formData, diaperCount: count })
+                      }
+                      className={`w-12 h-12 rounded-xl text-lg font-bold transition-all ${
+                        formData.diaperCount === count
+                          ? 'bg-sky-500 text-white shadow-soft'
+                          : 'bg-warm-50 text-warm-600 hover:bg-sky-50 hover:text-sky-700'
+                      }`}
+                    >
+                      {count}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl p-5 shadow-card border border-warm-100">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-10 h-10 bg-rose-100 rounded-xl flex items-center justify-center">
+                    <Pill className="w-5 h-5 text-rose-600" />
                   </div>
+                  <h3 className="text-lg font-semibold text-warm-900">服药情况</h3>
                 </div>
-              </div>
-            </div>
 
-            <div className="bg-white rounded-2xl p-5 shadow-card border border-warm-100">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 bg-mint-100 rounded-xl flex items-center justify-center">
-                  <Moon className="w-5 h-5 text-mint-600" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-warm-900">午睡</h3>
-                  <p className="text-sm text-warm-500">
-                    {formData.napDuration > 0
-                      ? formatNapDuration(formData.napDuration)
-                      : '未设置'}
-                  </p>
-                </div>
+                <textarea
+                  value={formData.medication}
+                  onChange={(e) =>
+                    setFormData({ ...formData, medication: e.target.value })
+                  }
+                  placeholder="例如：退烧药 10ml，上午10点服用"
+                  rows={3}
+                  className="w-full px-4 py-3 bg-warm-50 border border-warm-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-400 focus:bg-white transition-all resize-none"
+                />
               </div>
 
-              <div className="flex flex-wrap gap-2">
-                {napOptions.map((hours) => (
-                  <button
-                    key={hours}
-                    onClick={() =>
-                      setFormData({ ...formData, napDuration: hours })
-                    }
-                    className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${
-                      formData.napDuration === hours
-                        ? 'bg-mint-500 text-white shadow-soft'
-                        : 'bg-warm-50 text-warm-600 hover:bg-mint-50 hover:text-mint-700'
-                    }`}
-                  >
-                    {hours === 0 ? '不睡' : formatNapDuration(hours)}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            <div className="bg-white rounded-2xl p-5 shadow-card border border-warm-100">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 bg-sky-100 rounded-xl flex items-center justify-center">
-                  <Baby className="w-5 h-5 text-sky-600" />
+              <div className="bg-white rounded-2xl p-5 shadow-card border border-warm-100">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-10 h-10 bg-warm-100 rounded-xl flex items-center justify-center">
+                    <StickyNote className="w-5 h-5 text-warm-600" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-warm-900">其他备注</h3>
                 </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-warm-900">尿布</h3>
-                  <p className="text-sm text-warm-500">
-                    今天更换了 {formData.diaperCount} 次
-                  </p>
-                </div>
+
+                <textarea
+                  value={formData.notes}
+                  onChange={(e) =>
+                    setFormData({ ...formData, notes: e.target.value })
+                  }
+                  placeholder="其他需要记录的内容..."
+                  rows={3}
+                  className="w-full px-4 py-3 bg-warm-50 border border-warm-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-400 focus:bg-white transition-all resize-none"
+                />
               </div>
-
-              <div className="flex flex-wrap gap-2">
-                {diaperOptions.map((count) => (
-                  <button
-                    key={count}
-                    onClick={() =>
-                      setFormData({ ...formData, diaperCount: count })
-                    }
-                    className={`w-12 h-12 rounded-xl text-lg font-bold transition-all ${
-                      formData.diaperCount === count
-                        ? 'bg-sky-500 text-white shadow-soft'
-                        : 'bg-warm-50 text-warm-600 hover:bg-sky-50 hover:text-sky-700'
-                    }`}
-                  >
-                    {count}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="bg-white rounded-2xl p-5 shadow-card border border-warm-100">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 bg-rose-100 rounded-xl flex items-center justify-center">
-                  <Pill className="w-5 h-5 text-rose-600" />
-                </div>
-                <h3 className="text-lg font-semibold text-warm-900">服药情况</h3>
-              </div>
-
-              <textarea
-                value={formData.medication}
-                onChange={(e) =>
-                  setFormData({ ...formData, medication: e.target.value })
-                }
-                placeholder="例如：退烧药 10ml，上午10点服用"
-                rows={3}
-                className="w-full px-4 py-3 bg-warm-50 border border-warm-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-400 focus:bg-white transition-all resize-none"
-              />
-            </div>
-
-            <div className="bg-white rounded-2xl p-5 shadow-card border border-warm-100">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 bg-warm-100 rounded-xl flex items-center justify-center">
-                  <StickyNote className="w-5 h-5 text-warm-600" />
-                </div>
-                <h3 className="text-lg font-semibold text-warm-900">其他备注</h3>
-              </div>
-
-              <textarea
-                value={formData.notes}
-                onChange={(e) =>
-                  setFormData({ ...formData, notes: e.target.value })
-                }
-                placeholder="其他需要记录的内容..."
-                rows={3}
-                className="w-full px-4 py-3 bg-warm-50 border border-warm-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-400 focus:bg-white transition-all resize-none"
-              />
             </div>
           </div>
         </div>

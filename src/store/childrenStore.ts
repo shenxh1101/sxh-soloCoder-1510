@@ -32,6 +32,10 @@ export const useChildrenStore = create<ChildrenState>()(
           ...child,
           id: generateId(),
           createdAt: new Date().toISOString(),
+          healthNotes: child.healthNotes || '',
+          allergies: child.allergies || '',
+          medicationInfo: child.medicationInfo || '',
+          emergencyNotes: child.emergencyNotes || '',
         };
         set((state) => ({ children: [...state.children, newChild] }));
         return true;

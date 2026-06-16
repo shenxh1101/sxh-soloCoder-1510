@@ -21,6 +21,10 @@ export function Children() {
     age: 3,
     gender: '男' as '男' | '女',
     avatar: '😊',
+    healthNotes: '',
+    allergies: '',
+    medicationInfo: '',
+    emergencyNotes: '',
   });
   const [codeError, setCodeError] = useState('');
 
@@ -44,6 +48,10 @@ export function Children() {
       age: 3,
       gender: '男',
       avatar: '😊',
+      healthNotes: '',
+      allergies: '',
+      medicationInfo: '',
+      emergencyNotes: '',
     });
     setCodeError('');
     setShowModal(true);
@@ -57,6 +65,10 @@ export function Children() {
       age: child.age,
       gender: child.gender,
       avatar: child.avatar,
+      healthNotes: child.healthNotes || '',
+      allergies: child.allergies || '',
+      medicationInfo: child.medicationInfo || '',
+      emergencyNotes: child.emergencyNotes || '',
     });
     setCodeError('');
     setShowModal(true);
@@ -298,6 +310,63 @@ export function Children() {
                     <option value="男">男</option>
                     <option value="女">女</option>
                   </select>
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-warm-100">
+                <h3 className="text-sm font-semibold text-warm-700 mb-4 flex items-center gap-2">
+                  <span>🏥</span>
+                  健康信息
+                </h3>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-warm-700 mb-2">
+                      健康状况
+                    </label>
+                    <textarea
+                      value={formData.healthNotes}
+                      onChange={(e) => setFormData({ ...formData, healthNotes: e.target.value })}
+                      placeholder="例如：先天性心脏病、哮喘等"
+                      rows={2}
+                      className="w-full px-4 py-2.5 border border-warm-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-400 transition-all resize-none text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-warm-700 mb-2">
+                      过敏源
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.allergies}
+                      onChange={(e) => setFormData({ ...formData, allergies: e.target.value })}
+                      placeholder="例如：花生、牛奶、鸡蛋等"
+                      className="w-full px-4 py-2.5 border border-warm-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-400 transition-all text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-warm-700 mb-2">
+                      常用药物
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.medicationInfo}
+                      onChange={(e) => setFormData({ ...formData, medicationInfo: e.target.value })}
+                      placeholder="例如：退烧药、雾化药等"
+                      className="w-full px-4 py-2.5 border border-warm-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-400 transition-all text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-warm-700 mb-2">
+                      紧急注意事项
+                    </label>
+                    <textarea
+                      value={formData.emergencyNotes}
+                      onChange={(e) => setFormData({ ...formData, emergencyNotes: e.target.value })}
+                      placeholder="例如：晕倒时如何处理、不能做什么运动等"
+                      rows={2}
+                      className="w-full px-4 py-2.5 border border-warm-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-400 transition-all resize-none text-sm"
+                    />
+                  </div>
                 </div>
               </div>
 

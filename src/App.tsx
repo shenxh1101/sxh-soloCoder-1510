@@ -27,10 +27,10 @@ function App() {
     if (children.length === 0) {
       const today = new Date();
 
-      const child1 = { name: '小明', code: '001', age: 3, gender: '男' as const, avatar: '🐻' };
-      const child2 = { name: '小红', code: '002', age: 4, gender: '女' as const, avatar: '🐰' };
-      const child3 = { name: '小刚', code: '003', age: 2, gender: '男' as const, avatar: '🐶' };
-      const child4 = { name: '小美', code: '004', age: 5, gender: '女' as const, avatar: '🦊' };
+      const child1 = { name: '小明', code: '001', age: 3, gender: '男' as const, avatar: '🐻', healthNotes: '轻微哮喘，运动后需注意', allergies: '花生、海鲜', medicationInfo: '沙丁胺醇气雾剂', emergencyNotes: '发作时使用气雾剂，严重时拨打120' };
+      const child2 = { name: '小红', code: '002', age: 4, gender: '女' as const, avatar: '🐰', healthNotes: '', allergies: '', medicationInfo: '', emergencyNotes: '' };
+      const child3 = { name: '小刚', code: '003', age: 2, gender: '男' as const, avatar: '🐶', healthNotes: '牛奶蛋白过敏', allergies: '牛奶、奶制品', medicationInfo: '', emergencyNotes: '不能吃任何含牛奶的食物' };
+      const child4 = { name: '小美', code: '004', age: 5, gender: '女' as const, avatar: '🦊', healthNotes: '', allergies: '芒果', medicationInfo: '', emergencyNotes: '' };
 
       addChild(child1);
       addChild(child2);
@@ -75,7 +75,7 @@ function App() {
           
           const checkOutTime = new Date(today);
           checkOutTime.setHours(17, 30, 0);
-          checkOut(c2.id, null, '李奶奶', checkOutTime.toISOString());
+          checkOut(c2.id, null, '李奶奶', '', checkOutTime.toISOString());
         }
         if (c3) {
           const checkInTime = new Date(today);

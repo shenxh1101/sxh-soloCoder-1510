@@ -11,11 +11,13 @@ import {
   Pill,
   CheckSquare,
   Square,
-  Check,
+  Edit3,
+  Save,
 } from 'lucide-react';
 import { useChildrenStore } from '../store/childrenStore';
 import { useAttendanceStore } from '../store/attendanceStore';
 import { useDailyRecordStore } from '../store/dailyRecordStore';
+import { useWeeklyCommentStore } from '../store/weeklyCommentStore';
 import {
   formatDate,
   formatTime,
@@ -29,9 +31,13 @@ export function WeeklyReport() {
   const children = useChildrenStore((state) => state.children);
   const getRecordsByChildId = useAttendanceStore((state) => state.getRecordsByChildId);
   const getRecordsByDateRange = useDailyRecordStore((state) => state.getRecordsByDateRange);
+  const saveComment = useWeeklyCommentStore((state) => state.saveComment);
+  const getComment = useWeeklyCommentStore((state) => state.getComment);
 
   const [selectedChildIds, setSelectedChildIds] = useState<string[]>([]);
   const [currentWeekOffset, setCurrentWeekOffset] = useState(0);
+  const [editingCommentChildId, setEditingCommentChildId] = useState<string | null>(null);
+  const [commentText, setCommentText] = useState('');
   const printRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -48,6 +54,10 @@ export function WeeklyReport() {
 
   const weekStartStr = formatDate(start);
   const weekEndStr = formatDate(end);
+
+  const workWeekDates = useMemo(() => {
+    return dates.filter((d) => d.getDay() >= 1 && d.getDay() <= 5);
+  }, [dates]);
 
   const selectedChildren = useMemo(() => {
     return children.filter((c) => selectedChildIds.includes(c.id));
@@ -73,14 +83,14 @@ export function WeeklyReport() {
     const attendanceRecords = getRecordsByChildId(child.id);
     const dailyRecords = getRecordsByDateRange(child.id, weekStartStr, weekEndStr);
 
-    const weekDays = dates.map((date) => {
+    const weekDays = workWeekDates.map((date) => {
       const dateStr = formatDate(date);
       const attendance = attendanceRecords.find((r) => r.date === dateStr);
       const daily = dailyRecords.find((r) => r.date === dateStr);
       return {
         date: dateStr,
         weekday: getWeekdayName(date),
-        isWeekend: date.getDay() === 0 || date.getDay() === 6,
+        isWeekend: false,
         attendance,
         daily,
       };
@@ -110,6 +120,8 @@ export function WeeklyReport() {
       (d) => d.daily?.medication
     ).length;
 
+    const comment = getComment(child.id, weekStartStr, weekEndStr);
+
     return {
       weekDays,
       attendanceDays,
@@ -118,11 +130,30 @@ export function WeeklyReport() {
       totalDiaperCount,
       avgDiaperCount,
       medicationDays,
+      comment: comment?.comment || '',
+      commentId: comment?.id,
     };
   };
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const startEditComment = (childId: string, currentComment: string) => {
+    setEditingCommentChildId(childId);
+    setCommentText(currentComment);
+  };
+
+  const handleSaveComment = (childId: string, commentId?: string) => {
+    saveComment({
+      id: commentId,
+      childId,
+      weekStart: weekStartStr,
+      weekEnd: weekEndStr,
+      comment: commentText,
+    });
+    setEditingCommentChildId(null);
+    setCommentText('');
   };
 
   return (
@@ -155,6 +186,7 @@ export function WeeklyReport() {
             <span className="font-medium text-warm-800">
               {start.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' })} - {end.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' })}
             </span>
+            <span className="text-sm text-warm-400 ml-1">（周一至周五）</span>
           </div>
           <button
             onClick={() => setCurrentWeekOffset((o) => o + 1)}
@@ -215,6 +247,7 @@ export function WeeklyReport() {
         <div ref={printRef} className="print-container space-y-8">
           {selectedChildren.map((child, index) => {
             const data = getWeeklyData(child);
+            const isEditing = editingCommentChildId === child.id;
             return (
               <div
                 key={child.id}
@@ -305,8 +338,8 @@ export function WeeklyReport() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-warm-50">
-                        {data.weekDays.slice(1, 6).map((day) => (
-                          <tr key={day.date} className={day.isWeekend ? 'bg-warm-50/50' : ''}>
+                        {data.weekDays.map((day) => (
+                          <tr key={day.date} className="hover:bg-warm-50/50">
                             <td className="px-4 py-3">
                               <div className="font-medium text-warm-800">{day.weekday}</div>
                               <div className="text-xs text-warm-400">{day.date.slice(5)}</div>
@@ -351,6 +384,60 @@ export function WeeklyReport() {
                         ))}
                       </tbody>
                     </table>
+                  </div>
+
+                  <div className="mt-6">
+                    <div className="flex items-center justify-between mb-3">
+                      <h3 className="text-lg font-semibold text-warm-900 flex items-center gap-2">
+                        ✏️ 老师评语
+                      </h3>
+                      {!isEditing && (
+                        <button
+                          onClick={() => startEditComment(child.id, data.comment)}
+                          className="flex items-center gap-1 px-3 py-1.5 text-sm text-primary-600 hover:bg-primary-50 rounded-lg transition-colors no-print"
+                        >
+                          <Edit3 className="w-4 h-4" />
+                          编辑
+                        </button>
+                      )}
+                    </div>
+                    {isEditing ? (
+                      <div className="space-y-3 no-print">
+                        <textarea
+                          value={commentText}
+                          onChange={(e) => setCommentText(e.target.value)}
+                          placeholder="写下本周孩子的表现、进步、需要家长配合的地方..."
+                          rows={4}
+                          className="w-full px-4 py-3 border border-warm-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-400 transition-all resize-none"
+                        />
+                        <div className="flex justify-end gap-2">
+                          <button
+                            onClick={() => {
+                            setEditingCommentChildId(null);
+                            setCommentText('');
+                          }}
+                            className="px-4 py-2 text-warm-600 hover:bg-warm-100 rounded-lg transition-colors"
+                          >
+                            取消
+                          </button>
+                          <button
+                            onClick={() => handleSaveComment(child.id, data.commentId)}
+                            className="flex items-center gap-1 px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors"
+                          >
+                            <Save className="w-4 h-4" />
+                            保存
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="bg-warm-50 rounded-xl p-4 min-h-[80px]">
+                        {data.comment ? (
+                          <p className="text-warm-700 whitespace-pre-wrap leading-relaxed">{data.comment}</p>
+                        ) : (
+                          <p className="text-warm-400 italic">暂无评语</p>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div className="mt-6 flex items-center justify-between text-sm text-warm-500">

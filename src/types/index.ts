@@ -6,6 +6,10 @@ export interface Child {
   gender: '男' | '女';
   avatar: string;
   createdAt: string;
+  healthNotes: string;
+  allergies: string;
+  medicationInfo: string;
+  emergencyNotes: string;
 }
 
 export interface Guardian {
@@ -54,4 +58,12 @@ export interface WeeklyReportData {
   avgDiaperCount: number;
   medicationCount: number;
   dailyRecords: (DailyRecord & { attendance: AttendanceRecord })[];
+}
+
+export interface WeeklyComment {
+  id: string;
+  childId: string;
+  weekStart: string;
+  weekEnd: string;
+  comment: string;
 }
