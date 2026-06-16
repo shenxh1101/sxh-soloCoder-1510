@@ -13,6 +13,9 @@ import {
   Square,
   Edit3,
   Save,
+  Copy,
+  Sun,
+  Sunset,
 } from 'lucide-react';
 import { useChildrenStore } from '../store/childrenStore';
 import { useAttendanceStore } from '../store/attendanceStore';
@@ -52,8 +55,16 @@ export function WeeklyReport() {
     return getWeekDates(baseDate);
   }, [currentWeekOffset]);
 
+  const { start: prevStart, end: prevEnd } = useMemo(() => {
+    const baseDate = new Date();
+    baseDate.setDate(baseDate.getDate() + (currentWeekOffset - 1) * 7);
+    return getWeekDates(baseDate);
+  }, [currentWeekOffset]);
+
   const weekStartStr = formatDate(start);
   const weekEndStr = formatDate(end);
+  const prevWeekStartStr = formatDate(prevStart);
+  const prevWeekEndStr = formatDate(prevEnd);
 
   const workWeekDates = useMemo(() => {
     return dates.filter((d) => d.getDay() >= 1 && d.getDay() <= 5);
@@ -121,6 +132,7 @@ export function WeeklyReport() {
     ).length;
 
     const comment = getComment(child.id, weekStartStr, weekEndStr);
+    const prevComment = getComment(child.id, prevWeekStartStr, prevWeekEndStr);
 
     return {
       weekDays,
@@ -132,6 +144,7 @@ export function WeeklyReport() {
       medicationDays,
       comment: comment?.comment || '',
       commentId: comment?.id,
+      prevComment: prevComment?.comment || '',
     };
   };
 
@@ -154,6 +167,16 @@ export function WeeklyReport() {
     });
     setEditingCommentChildId(null);
     setCommentText('');
+  };
+
+  const handleCopyPrevComment = (prevComment: string) => {
+    if (prevComment) {
+      setCommentText(prevComment);
+    }
+  };
+
+  const hasAnyHealthInfo = (child: Child) => {
+    return child.healthNotes || child.allergies || child.medicationInfo || child.emergencyNotes;
   };
 
   return (
@@ -307,6 +330,28 @@ export function WeeklyReport() {
                     </div>
                   </div>
 
+                  {hasAnyHealthInfo(child) && (
+                    <div className="bg-rose-50 rounded-xl p-4 border border-rose-100 mb-6">
+                      <h3 className="text-sm font-semibold text-rose-700 mb-2 flex items-center gap-1">
+                        🏥 健康信息（{child.name}）
+                      </h3>
+                      <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-rose-700">
+                        {child.allergies && (
+                          <div><span className="font-medium">过敏：</span>{child.allergies}</div>
+                        )}
+                        {child.medicationInfo && (
+                          <div><span className="font-medium">常用药：</span>{child.medicationInfo}</div>
+                        )}
+                        {child.healthNotes && (
+                          <div><span className="font-medium">健康：</span>{child.healthNotes}</div>
+                        )}
+                        {child.emergencyNotes && (
+                          <div><span className="font-medium">注意：</span>{child.emergencyNotes}</div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
                   <h3 className="text-lg font-semibold text-warm-900 mb-4 flex items-center gap-2">
                     <FileText className="w-5 h-5 text-primary-500" />
                     每日详情
@@ -316,23 +361,31 @@ export function WeeklyReport() {
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="bg-warm-50">
-                          <th className="px-4 py-3 text-left font-medium text-warm-600">日期</th>
-                          <th className="px-4 py-3 text-center font-medium text-warm-600">入园</th>
-                          <th className="px-4 py-3 text-center font-medium text-warm-600">离园</th>
-                          <th className="px-4 py-3 text-center font-medium text-warm-600">
-                            <Utensils className="w-4 h-4 inline mr-1" />
+                          <th className="px-3 py-2.5 text-left font-medium text-warm-600" style={{ width: '8%' }}>日期</th>
+                          <th className="px-2 py-2.5 text-center font-medium text-warm-600" style={{ width: '7%' }}>入园</th>
+                          <th className="px-2 py-2.5 text-center font-medium text-warm-600" style={{ width: '7%' }}>离园</th>
+                          <th className="px-2 py-2.5 text-center font-medium text-warm-600" style={{ width: '10%' }}>
+                            <Sun className="w-3.5 h-3.5 inline mr-1 text-orange-400" />
+                            早餐
+                          </th>
+                          <th className="px-2 py-2.5 text-center font-medium text-warm-600" style={{ width: '10%' }}>
+                            <Utensils className="w-3.5 h-3.5 inline mr-1 text-primary-400" />
                             午餐
                           </th>
-                          <th className="px-4 py-3 text-center font-medium text-warm-600">
-                            <Moon className="w-4 h-4 inline mr-1" />
+                          <th className="px-2 py-2.5 text-center font-medium text-warm-600" style={{ width: '10%' }}>
+                            <Sunset className="w-3.5 h-3.5 inline mr-1 text-purple-400" />
+                            晚/点心
+                          </th>
+                          <th className="px-2 py-2.5 text-center font-medium text-warm-600" style={{ width: '10%' }}>
+                            <Moon className="w-3.5 h-3.5 inline mr-1 text-mint-400" />
                             午睡
                           </th>
-                          <th className="px-4 py-3 text-center font-medium text-warm-600">
-                            <Baby className="w-4 h-4 inline mr-1" />
+                          <th className="px-2 py-2.5 text-center font-medium text-warm-600" style={{ width: '8%' }}>
+                            <Baby className="w-3.5 h-3.5 inline mr-1 text-sky-400" />
                             尿布
                           </th>
-                          <th className="px-4 py-3 text-center font-medium text-warm-600">
-                            <Pill className="w-4 h-4 inline mr-1" />
+                          <th className="px-2 py-2.5 text-center font-medium text-warm-600" style={{ width: '8%' }}>
+                            <Pill className="w-3.5 h-3.5 inline mr-1 text-rose-400" />
                             服药
                           </th>
                         </tr>
@@ -340,42 +393,60 @@ export function WeeklyReport() {
                       <tbody className="divide-y divide-warm-50">
                         {data.weekDays.map((day) => (
                           <tr key={day.date} className="hover:bg-warm-50/50">
-                            <td className="px-4 py-3">
+                            <td className="px-3 py-2.5">
                               <div className="font-medium text-warm-800">{day.weekday}</div>
                               <div className="text-xs text-warm-400">{day.date.slice(5)}</div>
                             </td>
-                            <td className="px-4 py-3 text-center">
+                            <td className="px-2 py-2.5 text-center">
                               {day.attendance?.checkInTime ? (
-                                <span className="text-mint-600 font-medium">
+                                <span className="text-mint-600 font-medium text-xs">
                                   {formatTime(day.attendance.checkInTime)}
                                 </span>
                               ) : (
                                 <span className="text-warm-300">-</span>
                               )}
                             </td>
-                            <td className="px-4 py-3 text-center">
+                            <td className="px-2 py-2.5 text-center">
                               {day.attendance?.checkOutTime ? (
-                                <span className="text-primary-600 font-medium">
+                                <span className="text-primary-600 font-medium text-xs">
                                   {formatTime(day.attendance.checkOutTime)}
                                 </span>
                               ) : (
                                 <span className="text-warm-300">-</span>
                               )}
                             </td>
-                            <td className="px-4 py-3 text-center text-warm-600">
-                              {day.daily?.lunch || '-'}
+                            <td className="px-2 py-2.5 text-center text-warm-600 text-xs">
+                              {day.daily?.breakfast ? (
+                                <span className="inline-block max-w-full truncate" title={day.daily.breakfast}>
+                                  {day.daily.breakfast.replace('吃了', '')}
+                                </span>
+                              ) : '-'}
                             </td>
-                            <td className="px-4 py-3 text-center text-warm-600">
+                            <td className="px-2 py-2.5 text-center text-warm-600 text-xs">
+                              {day.daily?.lunch ? (
+                                <span className="inline-block max-w-full truncate" title={day.daily.lunch}>
+                                  {day.daily.lunch.replace('吃了', '')}
+                                </span>
+                              ) : '-'}
+                            </td>
+                            <td className="px-2 py-2.5 text-center text-warm-600 text-xs">
+                              {day.daily?.dinner ? (
+                                <span className="inline-block max-w-full truncate" title={day.daily.dinner}>
+                                  {day.daily.dinner.replace('吃了', '')}
+                                </span>
+                              ) : '-'}
+                            </td>
+                            <td className="px-2 py-2.5 text-center text-warm-600 text-xs">
                               {day.daily?.napDuration
-                                ? formatNapDuration(day.daily.napDuration)
+                                ? formatNapDuration(day.daily.napDuration).replace('小时', 'h').replace('分钟', 'm')
                                 : '-'}
                             </td>
-                            <td className="px-4 py-3 text-center text-warm-600">
+                            <td className="px-2 py-2.5 text-center text-warm-600 text-xs">
                               {day.daily ? `${day.daily.diaperCount}次` : '-'}
                             </td>
-                            <td className="px-4 py-3 text-center">
+                            <td className="px-2 py-2.5 text-center text-xs">
                               {day.daily?.medication ? (
-                                <span className="text-rose-600">有</span>
+                                <span className="text-rose-600 font-medium">有</span>
                               ) : (
                                 <span className="text-warm-300">-</span>
                               )}
@@ -410,23 +481,36 @@ export function WeeklyReport() {
                           rows={4}
                           className="w-full px-4 py-3 border border-warm-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-400 transition-all resize-none"
                         />
-                        <div className="flex justify-end gap-2">
-                          <button
-                            onClick={() => {
-                            setEditingCommentChildId(null);
-                            setCommentText('');
-                          }}
-                            className="px-4 py-2 text-warm-600 hover:bg-warm-100 rounded-lg transition-colors"
-                          >
-                            取消
-                          </button>
-                          <button
-                            onClick={() => handleSaveComment(child.id, data.commentId)}
-                            className="flex items-center gap-1 px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors"
-                          >
-                            <Save className="w-4 h-4" />
-                            保存
-                          </button>
+                        <div className="flex items-center justify-between">
+                          {data.prevComment ? (
+                            <button
+                              onClick={() => handleCopyPrevComment(data.prevComment)}
+                              className="flex items-center gap-1 px-3 py-1.5 text-sm text-mint-600 hover:bg-mint-50 rounded-lg transition-colors"
+                            >
+                              <Copy className="w-4 h-4" />
+                              复制上周评语
+                            </button>
+                          ) : (
+                            <span className="text-xs text-warm-400">上周暂无评语</span>
+                          )}
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => {
+                                setEditingCommentChildId(null);
+                                setCommentText('');
+                              }}
+                              className="px-4 py-2 text-warm-600 hover:bg-warm-100 rounded-lg transition-colors"
+                            >
+                              取消
+                            </button>
+                            <button
+                              onClick={() => handleSaveComment(child.id, data.commentId)}
+                              className="flex items-center gap-1 px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors"
+                            >
+                              <Save className="w-4 h-4" />
+                              保存
+                            </button>
+                          </div>
                         </div>
                       </div>
                     ) : (

@@ -11,6 +11,8 @@ import {
   FileText,
   Heart,
   AlertTriangle,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { useChildrenStore } from '../store/childrenStore';
 import { useAttendanceStore } from '../store/attendanceStore';
@@ -37,6 +39,7 @@ export function Attendance() {
   const [pickupNote, setPickupNote] = useState('');
   const [showSuccess, setShowSuccess] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
+  const [healthExpanded, setHealthExpanded] = useState(false);
 
   const today = getTodayDateString();
 
@@ -98,6 +101,7 @@ export function Attendance() {
     setSelectedChild(child);
     setCheckInNote('');
     setPickupNote('');
+    setHealthExpanded(false);
     if (activeTab === 'check-out') {
       const childGuardians = getGuardiansByChildId(child.id);
       if (childGuardians.length > 0) {
@@ -108,6 +112,19 @@ export function Attendance() {
         setSelectedGuardianName(null);
       }
     }
+  };
+
+  const hasHealthInfo = (child: Child) => {
+    return !!(child.healthNotes || child.allergies || child.medicationInfo || child.emergencyNotes);
+  };
+
+  const hasLongHealthInfo = (child: Child) => {
+    return (
+      (child.healthNotes?.length || 0) > 20 ||
+      (child.allergies?.length || 0) > 20 ||
+      (child.medicationInfo?.length || 0) > 20 ||
+      (child.emergencyNotes?.length || 0) > 20
+    );
   };
 
   return (
@@ -245,30 +262,59 @@ export function Attendance() {
                 </div>
               </div>
 
-              {(selectedChild.allergies || selectedChild.medicationInfo || selectedChild.emergencyNotes) && (
-                <div className="bg-rose-50 rounded-xl p-4 border border-rose-100">
-                  <h4 className="flex items-center gap-2 text-sm font-semibold text-rose-700 mb-3">
-                    <AlertTriangle className="w-4 h-4" />
-                    健康提醒
-                  </h4>
-                  <div className="space-y-2 text-sm">
-                    {selectedChild.allergies && (
-                      <div className="flex gap-2">
-                        <span className="text-rose-500 font-medium shrink-0">过敏源：</span>
-                        <span className="text-rose-700">{selectedChild.allergies}</span>
-                      </div>
+              {hasHealthInfo(selectedChild) && (
+                <div className="bg-rose-50 rounded-xl border border-rose-100 overflow-hidden">
+                  <button
+                    onClick={() => setHealthExpanded(!healthExpanded)}
+                    className="w-full flex items-center justify-between p-3 text-left"
+                  >
+                    <h4 className="flex items-center gap-2 text-sm font-semibold text-rose-700">
+                      <AlertTriangle className="w-4 h-4" />
+                      健康提醒（{selectedChild.name}）
+                    </h4>
+                    {hasLongHealthInfo(selectedChild) && (
+                      <span className="flex items-center gap-1 text-xs text-rose-500">
+                        {healthExpanded ? (
+                          <><ChevronUp className="w-4 h-4" /> 收起</>
+                        ) : (
+                          <><ChevronDown className="w-4 h-4" /> 展开</>
+                        )}
+                      </span>
                     )}
-                    {selectedChild.medicationInfo && (
-                      <div className="flex gap-2">
-                        <span className="text-rose-500 font-medium shrink-0">常用药：</span>
-                        <span className="text-rose-700">{selectedChild.medicationInfo}</span>
-                      </div>
-                    )}
-                    {selectedChild.emergencyNotes && (
-                      <div className="flex gap-2">
-                        <span className="text-rose-500 font-medium shrink-0">注意事项：</span>
-                        <span className="text-rose-700">{selectedChild.emergencyNotes}</span>
-                      </div>
+                  </button>
+                  <div
+                    className={`px-3 pb-3 ${
+                      !healthExpanded && hasLongHealthInfo(selectedChild) ? 'max-h-24 overflow-hidden relative' : ''
+                    }`}
+                  >
+                    <div className="space-y-1.5 text-sm">
+                      {selectedChild.allergies && (
+                        <div className="flex gap-2">
+                          <span className="text-rose-500 font-medium shrink-0 w-16">过敏源：</span>
+                          <span className="text-rose-700">{selectedChild.allergies}</span>
+                        </div>
+                      )}
+                      {selectedChild.medicationInfo && (
+                        <div className="flex gap-2">
+                          <span className="text-rose-500 font-medium shrink-0 w-16">常用药：</span>
+                          <span className="text-rose-700">{selectedChild.medicationInfo}</span>
+                        </div>
+                      )}
+                      {selectedChild.healthNotes && (
+                        <div className="flex gap-2">
+                          <span className="text-rose-500 font-medium shrink-0 w-16">健康：</span>
+                          <span className="text-rose-700">{selectedChild.healthNotes}</span>
+                        </div>
+                      )}
+                      {selectedChild.emergencyNotes && (
+                        <div className="flex gap-2">
+                          <span className="text-rose-500 font-medium shrink-0 w-16">注意：</span>
+                          <span className="text-rose-700">{selectedChild.emergencyNotes}</span>
+                        </div>
+                      )}
+                    </div>
+                    {!healthExpanded && hasLongHealthInfo(selectedChild) && (
+                      <div className="absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-rose-50 to-transparent pointer-events-none" />
                     )}
                   </div>
                 </div>

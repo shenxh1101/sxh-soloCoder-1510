@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   Calendar,
   Utensils,
@@ -10,6 +10,11 @@ import {
   Save,
   StickyNote,
   AlertTriangle,
+  ChevronDown,
+  ChevronUp,
+  ClipboardList,
+  CheckCircle2,
+  AlertCircle,
 } from 'lucide-react';
 import { useChildrenStore } from '../store/childrenStore';
 import { useDailyRecordStore } from '../store/dailyRecordStore';
@@ -24,6 +29,8 @@ export function DailyRecord() {
   const [selectedDate, setSelectedDate] = useState(getTodayDateString());
   const [selectedChild, setSelectedChild] = useState<Child | null>(null);
   const [showSaveSuccess, setShowSaveSuccess] = useState(false);
+  const [healthExpanded, setHealthExpanded] = useState(false);
+  const [showOverview, setShowOverview] = useState(true);
 
   useEffect(() => {
     if (children.length > 0 && !selectedChild) {
@@ -57,8 +64,40 @@ export function DailyRecord() {
         medication: r?.medication || '',
         notes: r?.notes || '',
       });
+      setHealthExpanded(false);
     }
   }, [selectedChild?.id, selectedDate, getRecord]);
+
+  const overviewData = useMemo(() => {
+    return children.map((child) => {
+      const r = getRecord(child.id, selectedDate);
+      const missingMeals = [];
+      if (!r?.breakfast) missingMeals.push('早餐');
+      if (!r?.lunch) missingMeals.push('午餐');
+      if (!r?.dinner) missingMeals.push('晚/点心');
+      const missingNap = !r || r.napDuration === 0;
+      const missingDiaper = !r || r.diaperCount === 0;
+      const missingMedication = false; // 服药默认允许为空
+      const allComplete =
+        r?.breakfast &&
+        r?.lunch &&
+        r?.dinner &&
+        r?.napDuration > 0 &&
+        r?.diaperCount > 0;
+      return {
+        child,
+        record: r,
+        missingMeals,
+        missingNap,
+        missingDiaper,
+        missingMedication,
+        allComplete,
+      };
+    });
+  }, [children, selectedDate, getRecord]);
+
+  const completeCount = overviewData.filter((d) => d.allComplete).length;
+  const incompleteCount = children.length - completeCount;
 
   const changeDate = (days: number) => {
     const date = new Date(selectedDate);
@@ -94,6 +133,13 @@ export function DailyRecord() {
     selectedChild.healthNotes
   );
 
+  const hasLongHealthInfo = selectedChild && (
+    (selectedChild.healthNotes?.length || 0) > 20 ||
+    (selectedChild.allergies?.length || 0) > 20 ||
+    (selectedChild.medicationInfo?.length || 0) > 20 ||
+    (selectedChild.emergencyNotes?.length || 0) > 20
+  );
+
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex items-center justify-between">
@@ -103,7 +149,7 @@ export function DailyRecord() {
         </div>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 flex-wrap">
         <div className="bg-white rounded-xl border border-warm-200 flex items-center shadow-card">
           <button
             onClick={() => changeDate(-1)}
@@ -135,7 +181,7 @@ export function DailyRecord() {
           </button>
         </div>
 
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
           <select
             value={selectedChild?.id || ''}
             onChange={(e) => {
@@ -153,6 +199,23 @@ export function DailyRecord() {
         </div>
 
         <button
+          onClick={() => setShowOverview(!showOverview)}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium transition-colors shadow-card border ${
+            showOverview
+              ? 'bg-sky-500 text-white border-sky-500'
+              : 'bg-white text-sky-600 border-warm-200 hover:bg-sky-50'
+          }`}
+        >
+          <ClipboardList className="w-5 h-5" />
+          班级总览
+          <span className={`text-xs px-1.5 py-0.5 rounded-full ${
+            showOverview ? 'bg-white/20' : 'bg-warm-100'
+          }`}>
+            {incompleteCount > 0 ? `${incompleteCount}待填` : '全完成'}
+          </span>
+        </button>
+
+        <button
           onClick={handleSave}
           className="flex items-center gap-2 px-6 py-2.5 bg-primary-500 text-white rounded-xl font-medium hover:bg-primary-600 transition-colors shadow-soft"
         >
@@ -160,6 +223,89 @@ export function DailyRecord() {
           保存记录
         </button>
       </div>
+
+      {showOverview && children.length > 0 && (
+        <div className="bg-white rounded-2xl shadow-card border border-warm-100 p-5 animate-slide-up">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold text-warm-900 flex items-center gap-2">
+              <ClipboardList className="w-5 h-5 text-sky-500" />
+              班级记录总览
+              <span className="text-sm font-normal text-warm-500 ml-2">
+                {selectedDate}
+              </span>
+            </h3>
+            <div className="flex items-center gap-4 text-sm">
+              <span className="flex items-center gap-1.5 text-mint-600">
+                <CheckCircle2 className="w-4 h-4" />
+                已完成 {completeCount}
+              </span>
+              <span className="flex items-center gap-1.5 text-primary-500">
+                <AlertCircle className="w-4 h-4" />
+                待补 {incompleteCount}
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {overviewData.map(({ child, allComplete, missingMeals, missingNap, missingDiaper }) => {
+              const selected = selectedChild?.id === child.id;
+              return (
+                <button
+                  key={child.id}
+                  onClick={() => setSelectedChild(child)}
+                  className={`text-left p-3 rounded-xl transition-all border-2 ${
+                    selected
+                      ? 'ring-2 ring-primary-300 border-primary-200 bg-primary-50'
+                      : allComplete
+                      ? 'border-mint-100 bg-mint-50/50 hover:border-mint-200'
+                      : 'border-warm-100 bg-warm-50 hover:border-primary-200'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 mb-2">
+                    <div className="w-9 h-9 bg-white rounded-lg flex items-center justify-center text-lg shadow-sm">
+                      {child.avatar}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-warm-900 truncate">{child.name}</p>
+                      <p className="text-xs text-warm-400">编号 {child.code}</p>
+                    </div>
+                    {allComplete ? (
+                      <CheckCircle2 className="w-5 h-5 text-mint-500 shrink-0" />
+                    ) : (
+                      <AlertCircle className="w-5 h-5 text-primary-400 shrink-0" />
+                    )}
+                  </div>
+
+                  {allComplete ? (
+                    <p className="text-xs text-mint-600 font-medium">✓ 全部已填</p>
+                  ) : (
+                    <div className="space-y-1 text-xs">
+                      {missingMeals.length > 0 && (
+                        <p className="text-primary-500">
+                          <Utensils className="w-3 h-3 inline mr-1" />
+                          缺：{missingMeals.join('、')}
+                        </p>
+                      )}
+                      {missingNap && (
+                        <p className="text-mint-600">
+                          <Moon className="w-3 h-3 inline mr-1" />
+                          缺：午睡
+                        </p>
+                      )}
+                      {missingDiaper && (
+                        <p className="text-sky-600">
+                          <Baby className="w-3 h-3 inline mr-1" />
+                          缺：尿布
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {!selectedChild ? (
         <div className="bg-white rounded-2xl p-12 text-center shadow-card border border-warm-100">
@@ -169,35 +315,58 @@ export function DailyRecord() {
       ) : (
         <div className="space-y-4">
           {hasHealthInfo && (
-            <div className="bg-rose-50 rounded-2xl p-5 border border-rose-100 shadow-card">
-              <h3 className="flex items-center gap-2 text-base font-semibold text-rose-700 mb-3">
-                <AlertTriangle className="w-5 h-5" />
-                健康提醒 · {selectedChild.name}
-              </h3>
-              <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
-                {selectedChild.allergies && (
-                  <div className="flex gap-2">
-                    <span className="text-rose-500 font-medium shrink-0">过敏源：</span>
-                    <span className="text-rose-700">{selectedChild.allergies}</span>
-                  </div>
+            <div className="bg-rose-50 rounded-2xl border border-rose-100 shadow-card overflow-hidden">
+              <button
+                onClick={() => setHealthExpanded(!healthExpanded)}
+                className="w-full flex items-center justify-between p-4 text-left"
+              >
+                <h3 className="flex items-center gap-2 text-base font-semibold text-rose-700">
+                  <AlertTriangle className="w-5 h-5" />
+                  健康提醒 · {selectedChild.name}
+                </h3>
+                {hasLongHealthInfo && (
+                  <span className="flex items-center gap-1 text-xs text-rose-500">
+                    {healthExpanded ? (
+                      <><ChevronUp className="w-4 h-4" /> 收起</>
+                    ) : (
+                      <><ChevronDown className="w-4 h-4" /> 展开</>
+                    )}
+                  </span>
                 )}
-                {selectedChild.medicationInfo && (
-                  <div className="flex gap-2">
-                    <span className="text-rose-500 font-medium shrink-0">常用药：</span>
-                    <span className="text-rose-700">{selectedChild.medicationInfo}</span>
-                  </div>
-                )}
-                {selectedChild.healthNotes && (
-                  <div className="flex gap-2">
-                    <span className="text-rose-500 font-medium shrink-0">健康状况：</span>
-                    <span className="text-rose-700">{selectedChild.healthNotes}</span>
-                  </div>
-                )}
-                {selectedChild.emergencyNotes && (
-                  <div className="flex gap-2">
-                    <span className="text-rose-500 font-medium shrink-0">注意事项：</span>
-                    <span className="text-rose-700">{selectedChild.emergencyNotes}</span>
-                  </div>
+              </button>
+              <div
+                className={`px-4 pb-4 ${
+                  !healthExpanded && hasLongHealthInfo ? 'max-h-24 overflow-hidden relative' : ''
+                }`}
+              >
+                <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
+                  {selectedChild.allergies && (
+                    <div className="flex gap-2">
+                      <span className="text-rose-500 font-medium shrink-0">过敏源：</span>
+                      <span className="text-rose-700">{selectedChild.allergies}</span>
+                    </div>
+                  )}
+                  {selectedChild.medicationInfo && (
+                    <div className="flex gap-2">
+                      <span className="text-rose-500 font-medium shrink-0">常用药：</span>
+                      <span className="text-rose-700">{selectedChild.medicationInfo}</span>
+                    </div>
+                  )}
+                  {selectedChild.healthNotes && (
+                    <div className="flex gap-2">
+                      <span className="text-rose-500 font-medium shrink-0">健康状况：</span>
+                      <span className="text-rose-700">{selectedChild.healthNotes}</span>
+                    </div>
+                  )}
+                  {selectedChild.emergencyNotes && (
+                    <div className="flex gap-2">
+                      <span className="text-rose-500 font-medium shrink-0">注意事项：</span>
+                      <span className="text-rose-700">{selectedChild.emergencyNotes}</span>
+                    </div>
+                  )}
+                </div>
+                {!healthExpanded && hasLongHealthInfo && (
+                  <div className="absolute bottom-0 left-0 right-0 h-8 bg-gradient-to-t from-rose-50 to-transparent pointer-events-none" />
                 )}
               </div>
             </div>
