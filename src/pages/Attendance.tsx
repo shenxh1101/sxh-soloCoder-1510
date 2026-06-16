@@ -1,0 +1,351 @@
+import { useState, useMemo } from 'react';
+import {
+  Search,
+  ArrowRightCircle,
+  LogIn,
+  LogOut,
+  Clock,
+  User,
+  MessageSquare,
+} from 'lucide-react';
+import { useChildrenStore } from '../store/childrenStore';
+import { useAttendanceStore } from '../store/attendanceStore';
+import { formatTime, getTodayDateString } from '../utils/date';
+import { Child, AttendanceStatus } from '../types';
+
+type TabType = 'check-in' | 'check-out';
+
+export function Attendance() {
+  const children = useChildrenStore((state) => state.children);
+  const guardians = useChildrenStore((state) => state.guardians);
+  const getGuardiansByChildId = useChildrenStore((state) => state.getGuardiansByChildId);
+  const checkIn = useAttendanceStore((state) => state.checkIn);
+  const checkOut = useAttendanceStore((state) => state.checkOut);
+  const getAttendanceStatus = useAttendanceStore((state) => state.getAttendanceStatus);
+  const getTodayRecord = useAttendanceStore((state) => state.getTodayRecord);
+
+  const [activeTab, setActiveTab] = useState<TabType>('check-in');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedChild, setSelectedChild] = useState<Child | null>(null);
+  const [checkInNote, setCheckInNote] = useState('');
+  const [selectedGuardianId, setSelectedGuardianId] = useState<string | null>(null);
+  const [selectedGuardianName, setSelectedGuardianName] = useState<string | null>(null);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
+
+  const today = getTodayDateString();
+
+  const filteredChildren = useMemo(() => {
+    let list = children;
+    
+    if (searchQuery) {
+      list = children.filter(
+        (c) =>
+          c.name.includes(searchQuery) ||
+          c.code.includes(searchQuery)
+      );
+    }
+
+    if (activeTab === 'check-in') {
+      list = list.filter(
+        (c) => getAttendanceStatus(c.id, today) === 'not-checked-in'
+      );
+    } else if (activeTab === 'check-out') {
+      list = list.filter(
+        (c) => getAttendanceStatus(c.id, today) === 'checked-in'
+      );
+    }
+
+    return list;
+  }, [children, searchQuery, activeTab, today, getAttendanceStatus]);
+
+  const childGuardians = selectedChild ? getGuardiansByChildId(selectedChild.id) : [];
+
+  const handleCheckIn = () => {
+    if (!selectedChild) return;
+    checkIn(selectedChild.id, checkInNote);
+    showSuccessMessage(`${selectedChild.name} 入园登记成功！`);
+    resetForm();
+  };
+
+  const handleCheckOut = () => {
+    if (!selectedChild) return;
+    checkOut(selectedChild.id, selectedGuardianId, selectedGuardianName);
+    showSuccessMessage(`${selectedChild.name} 离园登记成功！`);
+    resetForm();
+  };
+
+  const showSuccessMessage = (message: string) => {
+    setSuccessMessage(message);
+    setShowSuccess(true);
+    setTimeout(() => setShowSuccess(false), 2000);
+  };
+
+  const resetForm = () => {
+    setSelectedChild(null);
+    setCheckInNote('');
+    setSelectedGuardianId(null);
+    setSelectedGuardianName(null);
+  };
+
+  const selectChild = (child: Child) => {
+    setSelectedChild(child);
+    if (activeTab === 'check-out') {
+      const childGuardians = getGuardiansByChildId(child.id);
+      if (childGuardians.length > 0) {
+        setSelectedGuardianId(childGuardians[0].id);
+        setSelectedGuardianName(childGuardians[0].name);
+      }
+    }
+  };
+
+  return (
+    <div className="space-y-6 animate-fade-in">
+      <div>
+        <h1 className="text-2xl font-bold text-warm-900">接送登记</h1>
+        <p className="text-warm-500 mt-1">
+          今天是 {new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })}
+        </p>
+      </div>
+
+      <div className="flex gap-2 bg-white p-1.5 rounded-2xl border border-warm-100 shadow-card w-fit">
+        <button
+          onClick={() => {
+            setActiveTab('check-in');
+            resetForm();
+          }}
+          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium transition-all ${
+            activeTab === 'check-in'
+              ? 'bg-mint-500 text-white shadow-soft'
+              : 'text-warm-600 hover:bg-warm-50'
+          }`}
+        >
+          <LogIn className="w-5 h-5" />
+          入园登记
+        </button>
+        <button
+          onClick={() => {
+            setActiveTab('check-out');
+            resetForm();
+          }}
+          className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium transition-all ${
+            activeTab === 'check-out'
+              ? 'bg-primary-500 text-white shadow-soft'
+              : 'text-warm-600 hover:bg-warm-50'
+          }`}
+        >
+          <LogOut className="w-5 h-5" />
+          离园登记
+        </button>
+      </div>
+
+      <div className="grid grid-cols-2 gap-6">
+        <div className="bg-white rounded-2xl shadow-card border border-warm-100 overflow-hidden flex flex-col">
+          <div className="p-4 border-b border-warm-100">
+            <div className="relative">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-warm-400" />
+              <input
+                type="text"
+                placeholder={activeTab === 'check-in' ? '搜索孩子姓名或编号...' : '输入孩子姓名查找...'}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-11 pr-4 py-2.5 bg-warm-50 border border-warm-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-400 focus:bg-white transition-all"
+              />
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-y-auto max-h-96">
+            {filteredChildren.length === 0 ? (
+              <div className="p-8 text-center">
+                <div className="text-4xl mb-3">
+                  {activeTab === 'check-in' ? '✅' : '🏠'}
+                </div>
+                <p className="text-warm-500">
+                  {activeTab === 'check-in'
+                    ? '所有孩子都已入园'
+                    : '没有孩子在园'}
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-warm-50">
+                {filteredChildren.map((child, index) => {
+                  const status = getAttendanceStatus(child.id, today);
+                  const record = getTodayRecord(child.id);
+                  return (
+                    <button
+                      key={child.id}
+                      onClick={() => selectChild(child)}
+                      className={`w-full flex items-center justify-between p-4 text-left hover:bg-warm-50/80 transition-all animate-slide-up ${
+                        selectedChild?.id === child.id
+                          ? 'bg-primary-50 ring-2 ring-primary-300'
+                          : ''
+                      }`}
+                      style={{ animationDelay: `${index * 30}ms` }}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-11 h-11 bg-primary-100 rounded-xl flex items-center justify-center text-xl">
+                          {child.avatar}
+                        </div>
+                        <div>
+                          <p className="font-medium text-warm-900">{child.name}</p>
+                          <p className="text-sm text-warm-500">编号: {child.code}</p>
+                        </div>
+                      </div>
+
+                      <div className="text-right">
+                        {status === 'checked-in' && record?.checkInTime && (
+                          <p className="text-sm text-mint-600 font-medium">
+                            入园 {formatTime(record.checkInTime)}
+                          </p>
+                        )}
+                        <ArrowRightCircle className="w-5 h-5 text-warm-300 ml-auto mt-1" />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl shadow-card border border-warm-100 p-6">
+          {!selectedChild ? (
+            <div className="h-full flex flex-col items-center justify-center text-center py-12">
+              <div className="text-5xl mb-4">👆</div>
+              <p className="text-warm-500">
+                请从左侧选择孩子
+                <br />
+                进行{activeTab === 'check-in' ? '入园' : '离园'}登记
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              <div className="flex items-center gap-4 pb-6 border-b border-warm-100">
+                <div className="w-16 h-16 bg-primary-100 rounded-2xl flex items-center justify-center text-3xl">
+                  {selectedChild.avatar}
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold text-warm-900">
+                    {selectedChild.name}
+                  </h3>
+                  <p className="text-warm-500">
+                    {selectedChild.gender} · {selectedChild.age}岁
+                  </p>
+                </div>
+              </div>
+
+              {activeTab === 'check-in' && (
+                <>
+                  <div>
+                    <label className="flex items-center gap-2 text-sm font-medium text-warm-700 mb-2">
+                      <Clock className="w-4 h-4" />
+                      入园时间
+                    </label>
+                    <div className="px-4 py-3 bg-mint-50 text-mint-700 rounded-xl font-medium">
+                      {formatTime(new Date())}
+                      <span className="text-sm text-mint-500 ml-2">（当前时间）</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="flex items-center gap-2 text-sm font-medium text-warm-700 mb-2">
+                      <MessageSquare className="w-4 h-4" />
+                      家长备注
+                    </label>
+                    <textarea
+                      value={checkInNote}
+                      onChange={(e) => setCheckInNote(e.target.value)}
+                      placeholder="例如：今天有点咳嗽，麻烦多留意..."
+                      rows={3}
+                      className="w-full px-4 py-3 border border-warm-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-400 transition-all resize-none"
+                    />
+                  </div>
+
+                  <button
+                    onClick={handleCheckIn}
+                    className="w-full flex items-center justify-center gap-2 py-4 bg-gradient-to-r from-mint-500 to-mint-600 text-white rounded-xl font-semibold text-lg hover:from-mint-600 hover:to-mint-700 transition-all shadow-soft hover:shadow-soft-hover active:scale-[0.98]"
+                  >
+                    <LogIn className="w-6 h-6" />
+                    确认入园
+                  </button>
+                </>
+              )}
+
+              {activeTab === 'check-out' && (
+                <>
+                  <div>
+                    <label className="flex items-center gap-2 text-sm font-medium text-warm-700 mb-2">
+                      <Clock className="w-4 h-4" />
+                      离园时间
+                    </label>
+                    <div className="px-4 py-3 bg-primary-50 text-primary-700 rounded-xl font-medium">
+                      {formatTime(new Date())}
+                      <span className="text-sm text-primary-400 ml-2">（当前时间）</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="flex items-center gap-2 text-sm font-medium text-warm-700 mb-3">
+                      <User className="w-4 h-4" />
+                      接送人
+                    </label>
+                    {childGuardians.length === 0 ? (
+                      <div className="p-4 bg-warm-50 rounded-xl text-center">
+                        <p className="text-sm text-warm-500">
+                          还没有添加接送人
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {childGuardians.map((guardian) => (
+                          <button
+                            key={guardian.id}
+                            onClick={() => {
+                              setSelectedGuardianId(guardian.id);
+                              setSelectedGuardianName(guardian.name);
+                            }}
+                            className={`w-full flex items-center gap-3 p-3 rounded-xl transition-all ${
+                              selectedGuardianId === guardian.id
+                                ? 'bg-primary-100 ring-2 ring-primary-400 text-primary-800'
+                                : 'bg-warm-50 hover:bg-warm-100 text-warm-700'
+                            }`}
+                          >
+                            <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm">
+                              <User className="w-5 h-5 text-warm-400" />
+                            </div>
+                            <div className="text-left flex-1">
+                              <p className="font-medium">{guardian.name}</p>
+                              <p className="text-sm opacity-70">{guardian.relation}</p>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <button
+                    onClick={handleCheckOut}
+                    disabled={!selectedGuardianId}
+                    className="w-full flex items-center justify-center gap-2 py-4 bg-gradient-to-r from-primary-500 to-primary-600 text-white rounded-xl font-semibold text-lg hover:from-primary-600 hover:to-primary-700 transition-all shadow-soft hover:shadow-soft-hover active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <LogOut className="w-6 h-6" />
+                    确认离园
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {showSuccess && (
+        <div className="fixed top-8 left-1/2 -translate-x-1/2 z-50 animate-bounce-soft">
+          <div className="px-6 py-3 bg-mint-500 text-white rounded-xl font-medium shadow-lg flex items-center gap-2">
+            <span className="text-xl">✓</span>
+            {successMessage}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
