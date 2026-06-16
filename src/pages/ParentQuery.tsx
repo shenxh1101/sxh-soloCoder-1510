@@ -74,7 +74,7 @@ export function ParentQuery() {
       lunch: string | null;
       dinner: string | null;
       mealsSummary: string;
-      hasMedication: boolean;
+      medicationStatus: string | null;
       medication: string | null;
     }> = [];
 
@@ -86,11 +86,16 @@ export function ParentQuery() {
       const attendance = attendanceRecords.find((r) => r.date === dateStr);
       const daily = dailyRecords.find((r) => r.date === dateStr);
 
-      const mealParts = [];
-      if (daily?.breakfast) mealParts.push(`早餐${daily.breakfast.replace('吃了', '')}`);
-      if (daily?.lunch) mealParts.push(`午餐${daily.lunch.replace('吃了', '')}`);
-      if (daily?.dinner) mealParts.push(`晚/点心${daily.dinner.replace('吃了', '')}`);
-      const mealsSummary = mealParts.length > 0 ? mealParts.join('，') : '暂无吃饭记录';
+      const breakfastPart = daily?.breakfast
+        ? `早餐${daily.breakfast.replace('吃了', '')}`
+        : '早餐未记录';
+      const lunchPart = daily?.lunch
+        ? `午餐${daily.lunch.replace('吃了', '')}`
+        : '午餐未记录';
+      const dinnerPart = daily?.dinner
+        ? `晚/点心${daily.dinner.replace('吃了', '')}`
+        : '晚/点心未记录';
+      const mealsSummary = `${breakfastPart}，${lunchPart}，${dinnerPart}`;
 
       days.push({
         date: dateStr,
@@ -103,7 +108,7 @@ export function ParentQuery() {
         lunch: daily?.lunch || null,
         dinner: daily?.dinner || null,
         mealsSummary,
-        hasMedication: !!daily?.medication,
+        medicationStatus: daily?.medicationStatus || null,
         medication: daily?.medication || null,
       });
     }
@@ -323,19 +328,19 @@ export function ParentQuery() {
                 <div className="flex items-center justify-between">
                   <span className="text-warm-500">🌅 早餐</span>
                   <span className="font-medium text-warm-700">
-                    {dailyRecord?.breakfast || '暂无记录'}
+                    {dailyRecord?.breakfast || '未记录'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-warm-500">☀️ 午餐</span>
                   <span className="font-medium text-warm-700">
-                    {dailyRecord?.lunch || '暂无记录'}
+                    {dailyRecord?.lunch || '未记录'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-warm-500">🌙 晚餐/点心</span>
                   <span className="font-medium text-warm-700">
-                    {dailyRecord?.dinner || '暂无记录'}
+                    {dailyRecord?.dinner || '未记录'}
                   </span>
                 </div>
               </div>
@@ -365,25 +370,64 @@ export function ParentQuery() {
               </div>
             </div>
 
-            {dailyRecord?.medication && (
-              <div className="bg-rose-50 rounded-2xl p-4 border border-rose-100">
-                <div className="flex items-center gap-2 mb-1">
-                  <Pill className="w-4 h-4 text-rose-500" />
-                  <span className="text-rose-700 font-medium text-sm">服药记录</span>
-                </div>
+            <div className={`rounded-2xl p-4 border ${
+              dailyRecord?.medicationStatus === 'taken'
+                ? 'bg-rose-50 border-rose-100'
+                : dailyRecord?.medicationStatus === 'pending'
+                ? 'bg-amber-50 border-amber-100'
+                : dailyRecord?.medicationStatus === 'none'
+                ? 'bg-mint-50 border-mint-100'
+                : 'bg-warm-50 border-warm-100'
+            }`}>
+              <div className="flex items-center gap-2 mb-1">
+                <Pill className={`w-4 h-4 ${
+                  dailyRecord?.medicationStatus === 'taken'
+                    ? 'text-rose-500'
+                    : dailyRecord?.medicationStatus === 'pending'
+                    ? 'text-amber-500'
+                    : dailyRecord?.medicationStatus === 'none'
+                    ? 'text-mint-500'
+                    : 'text-warm-400'
+                }`} />
+                <span className={`font-medium text-sm ${
+                  dailyRecord?.medicationStatus === 'taken'
+                    ? 'text-rose-700'
+                    : dailyRecord?.medicationStatus === 'pending'
+                    ? 'text-amber-700'
+                    : dailyRecord?.medicationStatus === 'none'
+                    ? 'text-mint-700'
+                    : 'text-warm-500'
+                }`}>服药记录</span>
+              </div>
+              {dailyRecord?.medicationStatus === 'none' && (
+                <span className="inline-block px-2.5 py-1 bg-mint-100 text-mint-700 text-sm rounded-full font-medium">
+                  无服药
+                </span>
+              )}
+              {dailyRecord?.medicationStatus === 'taken' && (
                 <p className="text-rose-800 text-sm">{dailyRecord.medication}</p>
-              </div>
-            )}
+              )}
+              {dailyRecord?.medicationStatus === 'pending' && (
+                <span className="inline-block px-2.5 py-1 bg-amber-100 text-amber-700 text-sm rounded-full font-medium">
+                  服药待补
+                </span>
+              )}
+              {!dailyRecord && (
+                <p className="text-warm-400 text-sm">暂无服药记录</p>
+              )}
+            </div>
 
-            {dailyRecord?.notes && (
-              <div className="bg-warm-50 rounded-2xl p-4 border border-warm-100">
-                <div className="flex items-center gap-2 mb-1">
-                  <MessageSquare className="w-4 h-4 text-warm-500" />
-                  <span className="text-warm-700 font-medium text-sm">老师备注</span>
-                </div>
-                <p className="text-warm-800 text-sm leading-relaxed">{dailyRecord.notes}</p>
+            <div className="bg-warm-50 rounded-2xl p-4 border border-warm-100">
+              <div className="flex items-center gap-2 mb-1">
+                <MessageSquare className="w-4 h-4 text-warm-500" />
+                <span className="text-warm-700 font-medium text-sm">老师备注</span>
               </div>
-            )}
+              {dailyRecord?.notes ? (
+                <p className="text-warm-800 text-sm leading-relaxed">{dailyRecord.notes}</p>
+              ) : (
+                <p className="text-warm-400 text-sm">暂无备注</p>
+              )}
+            </div>
 
             {weekOverview && (
               <div className="bg-white rounded-2xl p-5 shadow-soft border border-warm-100">
@@ -457,15 +501,33 @@ export function ParentQuery() {
                           <div className="flex items-start gap-1.5">
                             <Pill
                               className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${
-                                day.hasMedication ? 'text-rose-500' : 'text-warm-300'
+                                day.medicationStatus === 'taken'
+                                  ? 'text-rose-500'
+                                  : day.medicationStatus === 'pending'
+                                  ? 'text-amber-500'
+                                  : day.medicationStatus === 'none'
+                                  ? 'text-mint-500'
+                                  : 'text-warm-300'
                               }`}
                             />
                             <span
                               className={`leading-relaxed ${
-                                day.hasMedication ? 'text-rose-600' : 'text-warm-400'
+                                day.medicationStatus === 'taken'
+                                  ? 'text-rose-600'
+                                  : day.medicationStatus === 'pending'
+                                  ? 'text-amber-600'
+                                  : day.medicationStatus === 'none'
+                                  ? 'text-mint-600'
+                                  : 'text-warm-400'
                               }`}
                             >
-                              {day.hasMedication ? `💊 ${day.medication}` : '无服药'}
+                              {day.medicationStatus === 'taken'
+                                ? `💊 已服药`
+                                : day.medicationStatus === 'pending'
+                                ? '⏳ 待补'
+                                : day.medicationStatus === 'none'
+                                ? '✅ 无服药'
+                                : '未记录'}
                             </span>
                           </div>
                         </div>

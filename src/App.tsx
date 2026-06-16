@@ -8,6 +8,7 @@ import { Attendance } from './pages/Attendance';
 import { DailyRecord } from './pages/DailyRecord';
 import { ParentQuery } from './pages/ParentQuery';
 import { WeeklyReport } from './pages/WeeklyReport';
+import { WeeklySummary } from './pages/WeeklySummary';
 import { useChildrenStore } from './store/childrenStore';
 import { useAttendanceStore } from './store/attendanceStore';
 import { useDailyRecordStore } from './store/dailyRecordStore';
@@ -93,6 +94,7 @@ function App() {
             napDuration: 2,
             diaperCount: 3,
             medication: '止咳糖浆 5ml，上午10点服用',
+            medicationStatus: 'taken',
             notes: '今天精神还不错，咳嗽稍微好点了',
           });
         }
@@ -106,6 +108,7 @@ function App() {
             napDuration: 2.5,
             diaperCount: 2,
             medication: '',
+            medicationStatus: 'none',
             notes: '今天表现很好，午觉睡得很香',
           });
         }
@@ -119,6 +122,7 @@ function App() {
             napDuration: 1.5,
             diaperCount: 4,
             medication: '',
+            medicationStatus: 'pending',
             notes: '',
           });
         }
@@ -137,6 +141,7 @@ function App() {
           <Route path="/attendance" element={<Attendance />} />
           <Route path="/daily-record" element={<DailyRecord />} />
           <Route path="/weekly-report" element={<WeeklyReport />} />
+          <Route path="/weekly-summary" element={<WeeklySummary />} />
         </Route>
       </Routes>
     </Router>

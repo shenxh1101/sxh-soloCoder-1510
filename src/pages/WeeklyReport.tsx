@@ -61,14 +61,15 @@ export function WeeklyReport() {
     return getWeekDates(baseDate);
   }, [currentWeekOffset]);
 
-  const weekStartStr = formatDate(start);
-  const weekEndStr = formatDate(end);
-  const prevWeekStartStr = formatDate(prevStart);
-  const prevWeekEndStr = formatDate(prevEnd);
-
   const workWeekDates = useMemo(() => {
     return dates.filter((d) => d.getDay() >= 1 && d.getDay() <= 5);
   }, [dates]);
+
+  const weekStartStr = formatDate(start);
+  const weekEndStr = formatDate(end);
+  const workWeekEndStr = workWeekDates.length > 0 ? formatDate(workWeekDates[workWeekDates.length - 1]) : weekEndStr;
+  const prevWeekStartStr = formatDate(prevStart);
+  const prevWeekEndStr = formatDate(prevEnd);
 
   const selectedChildren = useMemo(() => {
     return children.filter((c) => selectedChildIds.includes(c.id));
@@ -131,7 +132,7 @@ export function WeeklyReport() {
       (d) => d.daily?.medication
     ).length;
 
-    const comment = getComment(child.id, weekStartStr, weekEndStr);
+    const comment = getComment(child.id, weekStartStr, workWeekEndStr);
     const prevComment = getComment(child.id, prevWeekStartStr, prevWeekEndStr);
 
     return {
@@ -162,7 +163,7 @@ export function WeeklyReport() {
       id: commentId,
       childId,
       weekStart: weekStartStr,
-      weekEnd: weekEndStr,
+      weekEnd: workWeekEndStr,
       comment: commentText,
     });
     setEditingCommentChildId(null);
@@ -207,7 +208,7 @@ export function WeeklyReport() {
           <div className="flex items-center gap-2 px-4 py-2.5 border-x border-warm-100">
             <Calendar className="w-5 h-5 text-primary-500" />
             <span className="font-medium text-warm-800">
-              {start.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' })} - {end.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' })}
+              {start.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' })} - {workWeekDates[workWeekDates.length - 1].toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' })}
             </span>
             <span className="text-sm text-warm-400 ml-1">（周一至周五）</span>
           </div>
@@ -288,7 +289,7 @@ export function WeeklyReport() {
                           {child.name} 的周报
                         </h2>
                         <p className="text-warm-500">
-                          {weekStartStr} 至 {weekEndStr}
+                          {weekStartStr} 至 {workWeekEndStr}
                         </p>
                       </div>
                     </div>

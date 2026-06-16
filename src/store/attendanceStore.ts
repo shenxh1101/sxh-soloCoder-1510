@@ -7,6 +7,7 @@ interface AttendanceState {
   records: AttendanceRecord[];
   checkIn: (childId: string, note?: string, time?: string) => void;
   checkOut: (childId: string, guardianId: string | null, guardianName: string | null, pickupNote?: string, time?: string) => void;
+  confirmHandover: (childId: string, date?: string) => void;
   getTodayRecord: (childId: string) => AttendanceRecord | undefined;
   getRecordsByDate: (date: string) => AttendanceRecord[];
   getRecordsByChildId: (childId: string) => AttendanceRecord[];
@@ -44,6 +45,7 @@ export const useAttendanceStore = create<AttendanceState>()(
             guardianId: null,
             guardianName: null,
             pickupNote: '',
+            handoverConfirmed: false,
           };
           set((state) => ({ records: [...state.records, newRecord] }));
         }
@@ -104,6 +106,20 @@ export const useAttendanceStore = create<AttendanceState>()(
             r.id === id ? { ...r, ...record } : r
           ),
         }));
+      },
+
+      confirmHandover: (childId, date) => {
+        const d = date || getTodayDateString();
+        const existing = get().records.find(
+          (r) => r.childId === childId && r.date === d
+        );
+        if (existing) {
+          set((state) => ({
+            records: state.records.map((r) =>
+              r.id === existing.id ? { ...r, handoverConfirmed: true } : r
+            ),
+          }));
+        }
       },
     }),
     {

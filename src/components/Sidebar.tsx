@@ -6,6 +6,7 @@ import {
   ClipboardList,
   FileBarChart,
   Search,
+  ClipboardCheck,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 
@@ -15,6 +16,7 @@ const navItems = [
   { path: '/attendance', label: '接送登记', icon: CalendarClock },
   { path: '/daily-record', label: '每日记录', icon: ClipboardList },
   { path: '/weekly-report', label: '周报中心', icon: FileBarChart },
+  { path: '/weekly-summary', label: '周末汇总', icon: ClipboardCheck },
   { path: '/parent-query', label: '家长查询', icon: Search },
 ];
 

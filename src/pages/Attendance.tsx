@@ -13,9 +13,11 @@ import {
   AlertTriangle,
   ChevronDown,
   ChevronUp,
+  ClipboardCheck,
 } from 'lucide-react';
 import { useChildrenStore } from '../store/childrenStore';
 import { useAttendanceStore } from '../store/attendanceStore';
+import { useDailyRecordStore } from '../store/dailyRecordStore';
 import { formatTime, getTodayDateString } from '../utils/date';
 import { Child, AttendanceStatus } from '../types';
 
@@ -29,6 +31,8 @@ export function Attendance() {
   const checkOut = useAttendanceStore((state) => state.checkOut);
   const getAttendanceStatus = useAttendanceStore((state) => state.getAttendanceStatus);
   const getTodayRecord = useAttendanceStore((state) => state.getTodayRecord);
+  const confirmHandover = useAttendanceStore((state) => state.confirmHandover);
+  const getRecord = useDailyRecordStore((state) => state.getRecord);
 
   const [activeTab, setActiveTab] = useState<TabType>('check-in');
   const [searchQuery, setSearchQuery] = useState('');
@@ -40,12 +44,13 @@ export function Attendance() {
   const [showSuccess, setShowSuccess] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
   const [healthExpanded, setHealthExpanded] = useState(false);
+  const [handoverConfirmed, setHandoverConfirmed] = useState(false);
 
   const today = getTodayDateString();
 
   const filteredChildren = useMemo(() => {
     let list = children;
-    
+
     if (searchQuery) {
       list = children.filter(
         (c) =>
@@ -79,6 +84,9 @@ export function Attendance() {
   const handleCheckOut = () => {
     if (!selectedChild) return;
     checkOut(selectedChild.id, selectedGuardianId, selectedGuardianName, pickupNote);
+    if (handoverConfirmed) {
+      confirmHandover(selectedChild.id);
+    }
     showSuccessMessage(`${selectedChild.name} 离园登记成功！`);
     resetForm();
   };
@@ -95,6 +103,7 @@ export function Attendance() {
     setSelectedGuardianId(null);
     setSelectedGuardianName(null);
     setPickupNote('');
+    setHandoverConfirmed(false);
   };
 
   const selectChild = (child: Child) => {
@@ -102,6 +111,7 @@ export function Attendance() {
     setCheckInNote('');
     setPickupNote('');
     setHealthExpanded(false);
+    setHandoverConfirmed(false);
     if (activeTab === 'check-out') {
       const childGuardians = getGuardiansByChildId(child.id);
       if (childGuardians.length > 0) {
@@ -125,6 +135,18 @@ export function Attendance() {
       (child.medicationInfo?.length || 0) > 20 ||
       (child.emergencyNotes?.length || 0) > 20
     );
+  };
+
+  const getHandoverReminders = (child: Child): string[] => {
+    const reminders: string[] = [];
+    const dailyRecord = getRecord(child.id, today);
+    if (dailyRecord?.medicationStatus === 'pending') {
+      reminders.push('⚠️ 今日有待补服药记录');
+    }
+    if (child.healthNotes || child.allergies || child.medicationInfo || child.emergencyNotes) {
+      reminders.push('📋 有健康注意事项需交接');
+    }
+    return reminders;
   };
 
   return (
@@ -320,6 +342,20 @@ export function Attendance() {
                 </div>
               )}
 
+              {getHandoverReminders(selectedChild).length > 0 && (
+                <div className="bg-amber-50 rounded-xl border border-amber-100 p-3">
+                  <h4 className="flex items-center gap-2 text-sm font-semibold text-amber-700 mb-2">
+                    <ClipboardCheck className="w-4 h-4" />
+                    交接提醒
+                  </h4>
+                  <div className="space-y-1">
+                    {getHandoverReminders(selectedChild).map((reminder, i) => (
+                      <p key={i} className="text-sm text-amber-700">{reminder}</p>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {activeTab === 'check-in' && (
                 <>
                   <div>
@@ -432,6 +468,25 @@ export function Attendance() {
                       className="w-full px-4 py-3 bg-warm-50 border border-warm-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-400 focus:bg-white transition-all resize-none text-sm"
                     />
                   </div>
+
+                  {getHandoverReminders(selectedChild).length > 0 && (
+                    <div className="bg-amber-50 rounded-xl border border-amber-100 p-3">
+                      <div className="space-y-1 mb-3">
+                        {getHandoverReminders(selectedChild).map((reminder, i) => (
+                          <p key={i} className="text-sm text-amber-700">{reminder}</p>
+                        ))}
+                      </div>
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={handoverConfirmed}
+                          onChange={(e) => setHandoverConfirmed(e.target.checked)}
+                          className="w-4 h-4 rounded border-amber-300 text-amber-600 focus:ring-amber-500"
+                        />
+                        <span className="text-sm font-medium text-amber-700">已告知接送人</span>
+                      </label>
+                    </div>
+                  )}
 
                   <button
                     onClick={handleCheckOut}

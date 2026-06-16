@@ -49,6 +49,7 @@ export function DailyRecord() {
     napDuration: record?.napDuration || 0,
     diaperCount: record?.diaperCount || 0,
     medication: record?.medication || '',
+    medicationStatus: record?.medicationStatus || 'none' as 'none' | 'taken' | 'pending',
     notes: record?.notes || '',
   });
 
@@ -62,6 +63,7 @@ export function DailyRecord() {
         napDuration: r?.napDuration || 0,
         diaperCount: r?.diaperCount || 0,
         medication: r?.medication || '',
+        medicationStatus: r?.medicationStatus || 'none',
         notes: r?.notes || '',
       });
       setHealthExpanded(false);
@@ -77,13 +79,14 @@ export function DailyRecord() {
       if (!r?.dinner) missingMeals.push('晚/点心');
       const missingNap = !r || r.napDuration === 0;
       const missingDiaper = !r || r.diaperCount === 0;
-      const missingMedication = false; // 服药默认允许为空
+      const missingMedication = r?.medicationStatus === 'pending';
       const allComplete =
         r?.breakfast &&
         r?.lunch &&
         r?.dinner &&
         r?.napDuration > 0 &&
-        r?.diaperCount > 0;
+        r?.diaperCount > 0 &&
+        r?.medicationStatus !== 'pending';
       return {
         child,
         record: r,
@@ -247,7 +250,7 @@ export function DailyRecord() {
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {overviewData.map(({ child, allComplete, missingMeals, missingNap, missingDiaper }) => {
+            {overviewData.map(({ child, allComplete, missingMeals, missingNap, missingDiaper, missingMedication }) => {
               const selected = selectedChild?.id === child.id;
               return (
                 <button
@@ -296,6 +299,12 @@ export function DailyRecord() {
                         <p className="text-sky-600">
                           <Baby className="w-3 h-3 inline mr-1" />
                           缺：尿布
+                        </p>
+                      )}
+                      {missingMedication && (
+                        <p className="text-amber-500">
+                          <AlertCircle className="w-3 h-3 inline mr-1" />
+                          缺：服药待补
                         </p>
                       )}
                     </div>
@@ -530,15 +539,39 @@ export function DailyRecord() {
                   <h3 className="text-lg font-semibold text-warm-900">服药情况</h3>
                 </div>
 
-                <textarea
-                  value={formData.medication}
-                  onChange={(e) =>
-                    setFormData({ ...formData, medication: e.target.value })
-                  }
-                  placeholder="例如：退烧药 10ml，上午10点服用"
-                  rows={3}
-                  className="w-full px-4 py-3 bg-warm-50 border border-warm-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-400 focus:bg-white transition-all resize-none"
-                />
+                <div className="flex flex-wrap gap-2 mb-3">
+                  {([
+                    { value: 'none' as const, label: '无服药' },
+                    { value: 'taken' as const, label: '已服药' },
+                    { value: 'pending' as const, label: '待补记录' },
+                  ]).map((opt) => (
+                    <button
+                      key={opt.value}
+                      onClick={() =>
+                        setFormData({ ...formData, medicationStatus: opt.value })
+                      }
+                      className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                        formData.medicationStatus === opt.value
+                          ? 'bg-rose-100 text-rose-700 ring-2 ring-rose-300'
+                          : 'bg-warm-50 text-warm-600 hover:bg-warm-100'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+
+                {formData.medicationStatus === 'taken' && (
+                  <input
+                    type="text"
+                    value={formData.medication}
+                    onChange={(e) =>
+                      setFormData({ ...formData, medication: e.target.value })
+                    }
+                    placeholder="例如：退烧药 10ml，上午10点服用"
+                    className="w-full px-4 py-2.5 bg-warm-50 border border-warm-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-300 focus:border-rose-400 focus:bg-white transition-all text-sm"
+                  />
+                )}
               </div>
 
               <div className="bg-white rounded-2xl p-5 shadow-card border border-warm-100">

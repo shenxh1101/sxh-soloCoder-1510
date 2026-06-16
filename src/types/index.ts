@@ -30,6 +30,7 @@ export interface AttendanceRecord {
   guardianId: string | null;
   guardianName: string | null;
   pickupNote: string;
+  handoverConfirmed: boolean;
 }
 
 export interface DailyRecord {
@@ -42,6 +43,7 @@ export interface DailyRecord {
   napDuration: number;
   diaperCount: number;
   medication: string;
+  medicationStatus: 'none' | 'taken' | 'pending';
   notes: string;
 }
 

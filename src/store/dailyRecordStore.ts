@@ -40,6 +40,7 @@ export const useDailyRecordStore = create<DailyRecordState>()(
             napDuration: record.napDuration || 0,
             diaperCount: record.diaperCount || 0,
             medication: record.medication || '',
+            medicationStatus: record.medicationStatus || 'none',
             notes: record.notes || '',
           };
           set((state) => ({ records: [...state.records, newRecord] }));
