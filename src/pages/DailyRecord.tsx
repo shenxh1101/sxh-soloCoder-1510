@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Calendar,
   Utensils,
@@ -21,10 +21,14 @@ export function DailyRecord() {
   const saveRecord = useDailyRecordStore((state) => state.saveRecord);
 
   const [selectedDate, setSelectedDate] = useState(getTodayDateString());
-  const [selectedChild, setSelectedChild] = useState<Child | null>(
-    children.length > 0 ? children[0] : null
-  );
+  const [selectedChild, setSelectedChild] = useState<Child | null>(null);
   const [showSaveSuccess, setShowSaveSuccess] = useState(false);
+
+  useEffect(() => {
+    if (children.length > 0 && !selectedChild) {
+      setSelectedChild(children[0]);
+    }
+  }, [children, selectedChild]);
 
   const record = selectedChild
     ? getRecord(selectedChild.id, selectedDate)
@@ -40,7 +44,7 @@ export function DailyRecord() {
     notes: record?.notes || '',
   });
 
-  useMemo(() => {
+  useEffect(() => {
     if (selectedChild) {
       const r = getRecord(selectedChild.id, selectedDate);
       setFormData({
@@ -53,7 +57,7 @@ export function DailyRecord() {
         notes: r?.notes || '',
       });
     }
-  }, [selectedChild?.id, selectedDate]);
+  }, [selectedChild?.id, selectedDate, getRecord]);
 
   const changeDate = (days: number) => {
     const date = new Date(selectedDate);

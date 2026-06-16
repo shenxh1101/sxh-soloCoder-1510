@@ -6,7 +6,7 @@ import { generateId, getTodayDateString } from '../utils/date';
 interface AttendanceState {
   records: AttendanceRecord[];
   checkIn: (childId: string, note?: string, time?: string) => void;
-  checkOut: (childId: string, guardianId: string | null, guardianName: string | null, time?: string) => void;
+  checkOut: (childId: string, guardianId: string | null, guardianName: string | null, pickupNote?: string, time?: string) => void;
   getTodayRecord: (childId: string) => AttendanceRecord | undefined;
   getRecordsByDate: (date: string) => AttendanceRecord[];
   getRecordsByChildId: (childId: string) => AttendanceRecord[];
@@ -43,12 +43,13 @@ export const useAttendanceStore = create<AttendanceState>()(
             checkOutTime: null,
             guardianId: null,
             guardianName: null,
+            pickupNote: '',
           };
           set((state) => ({ records: [...state.records, newRecord] }));
         }
       },
 
-      checkOut: (childId, guardianId, guardianName, time) => {
+      checkOut: (childId, guardianId, guardianName, pickupNote = '', time) => {
         const date = getTodayDateString();
         const existing = get().records.find(
           (r) => r.childId === childId && r.date === date
@@ -63,6 +64,7 @@ export const useAttendanceStore = create<AttendanceState>()(
                     checkOutTime: time || new Date().toISOString(),
                     guardianId,
                     guardianName,
+                    pickupNote,
                   }
                 : r
             ),

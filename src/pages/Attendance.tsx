@@ -7,6 +7,8 @@ import {
   Clock,
   User,
   MessageSquare,
+  Phone,
+  FileText,
 } from 'lucide-react';
 import { useChildrenStore } from '../store/childrenStore';
 import { useAttendanceStore } from '../store/attendanceStore';
@@ -30,6 +32,7 @@ export function Attendance() {
   const [checkInNote, setCheckInNote] = useState('');
   const [selectedGuardianId, setSelectedGuardianId] = useState<string | null>(null);
   const [selectedGuardianName, setSelectedGuardianName] = useState<string | null>(null);
+  const [pickupNote, setPickupNote] = useState('');
   const [showSuccess, setShowSuccess] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
 
@@ -70,7 +73,7 @@ export function Attendance() {
 
   const handleCheckOut = () => {
     if (!selectedChild) return;
-    checkOut(selectedChild.id, selectedGuardianId, selectedGuardianName);
+    checkOut(selectedChild.id, selectedGuardianId, selectedGuardianName, pickupNote);
     showSuccessMessage(`${selectedChild.name} 离园登记成功！`);
     resetForm();
   };
@@ -86,6 +89,7 @@ export function Attendance() {
     setCheckInNote('');
     setSelectedGuardianId(null);
     setSelectedGuardianName(null);
+    setPickupNote('');
   };
 
   const selectChild = (child: Child) => {
@@ -310,17 +314,41 @@ export function Attendance() {
                                 : 'bg-warm-50 hover:bg-warm-100 text-warm-700'
                             }`}
                           >
-                            <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm">
+                            <div className="w-11 h-11 bg-white rounded-full flex items-center justify-center shadow-sm">
                               <User className="w-5 h-5 text-warm-400" />
                             </div>
                             <div className="text-left flex-1">
-                              <p className="font-medium">{guardian.name}</p>
-                              <p className="text-sm opacity-70">{guardian.relation}</p>
+                              <div className="flex items-center gap-2">
+                                <p className="font-semibold">{guardian.name}</p>
+                                <span className="px-2 py-0.5 bg-white/60 text-xs rounded-full">
+                                  {guardian.relation}
+                                </span>
+                              </div>
+                              {guardian.phone && (
+                                <p className="text-sm opacity-80 flex items-center gap-1 mt-0.5">
+                                  <Phone className="w-3.5 h-3.5" />
+                                  {guardian.phone}
+                                </p>
+                              )}
                             </div>
                           </button>
                         ))}
                       </div>
                     )}
+                  </div>
+
+                  <div>
+                    <label className="flex items-center gap-2 text-sm font-medium text-warm-700 mb-2">
+                      <FileText className="w-4 h-4" />
+                      代接说明
+                    </label>
+                    <textarea
+                      value={pickupNote}
+                      onChange={(e) => setPickupNote(e.target.value)}
+                      placeholder="如有代接情况，请记录代接人信息..."
+                      rows={2}
+                      className="w-full px-4 py-3 bg-warm-50 border border-warm-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-400 focus:bg-white transition-all resize-none text-sm"
+                    />
                   </div>
 
                   <button

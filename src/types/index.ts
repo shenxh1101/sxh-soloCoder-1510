@@ -25,6 +25,7 @@ export interface AttendanceRecord {
   checkOutTime: string | null;
   guardianId: string | null;
   guardianName: string | null;
+  pickupNote: string;
 }
 
 export interface DailyRecord {

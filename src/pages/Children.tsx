@@ -10,6 +10,7 @@ export function Children() {
   const deleteChild = useChildrenStore((state) => state.deleteChild);
   const addChild = useChildrenStore((state) => state.addChild);
   const updateChild = useChildrenStore((state) => state.updateChild);
+  const isCodeAvailable = useChildrenStore((state) => state.isCodeAvailable);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [showModal, setShowModal] = useState(false);
@@ -21,6 +22,7 @@ export function Children() {
     gender: '男' as '男' | '女',
     avatar: '😊',
   });
+  const [codeError, setCodeError] = useState('');
 
   const avatarOptions = ['😊', '🥰', '😎', '🤗', '😋', '🥳', '👶', '🧒', '👧', '🐻', '🐰', '🐱', '🐶', '🦊', '🐼'];
 
@@ -43,6 +45,7 @@ export function Children() {
       gender: '男',
       avatar: '😊',
     });
+    setCodeError('');
     setShowModal(true);
   };
 
@@ -55,19 +58,43 @@ export function Children() {
       gender: child.gender,
       avatar: child.avatar,
     });
+    setCodeError('');
     setShowModal(true);
+  };
+
+  const handleCodeChange = (value: string) => {
+    setFormData({ ...formData, code: value });
+    if (!value.trim()) {
+      setCodeError('');
+      return;
+    }
+    const available = editingChild
+      ? isCodeAvailable(value, editingChild.id)
+      : isCodeAvailable(value);
+    if (!available) {
+      setCodeError('该编号已被占用，请使用其他编号');
+    } else {
+      setCodeError('');
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name || !formData.code) return;
+    if (codeError) return;
 
+    let success: boolean;
     if (editingChild) {
-      updateChild(editingChild.id, formData);
+      success = updateChild(editingChild.id, formData);
     } else {
-      addChild(formData);
+      success = addChild(formData);
     }
-    setShowModal(false);
+    
+    if (success) {
+      setShowModal(false);
+    } else {
+      setCodeError('该编号已被占用，请使用其他编号');
+    }
   };
 
   const handleDelete = (child: Child) => {
@@ -227,11 +254,21 @@ export function Children() {
                 <input
                   type="text"
                   value={formData.code}
-                  onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+                  onChange={(e) => handleCodeChange(e.target.value)}
                   placeholder="请输入孩子编号（家长查询用）"
-                  className="w-full px-4 py-2.5 border border-warm-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-300 focus:border-primary-400 transition-all"
+                  className={`w-full px-4 py-2.5 border rounded-xl focus:outline-none focus:ring-2 transition-all ${
+                    codeError
+                      ? 'border-red-300 focus:ring-red-300 focus:border-red-400 bg-red-50'
+                      : 'border-warm-200 focus:ring-primary-300 focus:border-primary-400'
+                  }`}
                   required
                 />
+                {codeError && (
+                  <p className="text-red-500 text-sm mt-1.5 flex items-center gap-1">
+                    <span>⚠️</span>
+                    {codeError}
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-4">

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Search,
@@ -10,16 +10,25 @@ import {
   MessageSquare,
   ArrowLeft,
   User,
+  CalendarDays,
 } from 'lucide-react';
 import { useChildrenStore } from '../store/childrenStore';
 import { useAttendanceStore } from '../store/attendanceStore';
 import { useDailyRecordStore } from '../store/dailyRecordStore';
-import { formatTime, formatNapDuration, getTodayDateString, getWeekdayName } from '../utils/date';
+import {
+  formatTime,
+  formatNapDuration,
+  getTodayDateString,
+  getWeekdayName,
+  formatDate,
+} from '../utils/date';
 
 export function ParentQuery() {
   const getChildByCode = useChildrenStore((state) => state.getChildByCode);
   const getTodayRecord = useAttendanceStore((state) => state.getTodayRecord);
   const getRecord = useDailyRecordStore((state) => state.getRecord);
+  const getRecordsByDateRange = useDailyRecordStore((state) => state.getRecordsByDateRange);
+  const getRecordsByChildId = useAttendanceStore((state) => state.getRecordsByChildId);
 
   const [queryCode, setQueryCode] = useState('');
   const [searchedCode, setSearchedCode] = useState('');
@@ -28,6 +37,53 @@ export function ParentQuery() {
   const child = searchedCode ? getChildByCode(searchedCode) : undefined;
   const attendanceRecord = child ? getTodayRecord(child.id) : undefined;
   const dailyRecord = child ? getRecord(child.id, getTodayDateString()) : undefined;
+
+  const weekOverview = useMemo(() => {
+    if (!child) return null;
+
+    const today = new Date();
+    const sevenDaysAgo = new Date(today);
+    sevenDaysAgo.setDate(today.getDate() - 6);
+
+    const startStr = formatDate(sevenDaysAgo);
+    const endStr = formatDate(today);
+
+    const dailyRecords = getRecordsByDateRange(child.id, startStr, endStr);
+    const attendanceRecords = getRecordsByChildId(child.id);
+
+    const days: Array<{
+      date: string;
+      weekday: string;
+      isToday: boolean;
+      checkIn: string | null;
+      napMinutes: number | null;
+      lunch: string | null;
+      hasMedication: boolean;
+    }> = [];
+
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(today.getDate() - i);
+      const dateStr = formatDate(d);
+
+      const attendance = attendanceRecords.find((r) => r.date === dateStr);
+      const daily = dailyRecords.find((r) => r.date === dateStr);
+
+      days.push({
+        date: dateStr,
+        weekday: getWeekdayName(dateStr),
+        isToday: i === 0,
+        checkIn: attendance?.checkInTime || null,
+        napMinutes: daily?.napDuration || null,
+        lunch: daily?.lunch || null,
+        hasMedication: !!daily?.medication,
+      });
+    }
+
+    const attendedDays = days.filter((d) => d.checkIn).length;
+
+    return { days, attendedDays };
+  }, [child, getRecordsByDateRange, getRecordsByChildId]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -113,10 +169,80 @@ export function ParentQuery() {
               </div>
             </div>
 
+            {weekOverview && (
+              <div className="bg-white rounded-2xl p-6 shadow-soft border border-warm-100">
+                <h3 className="text-lg font-semibold text-warm-900 mb-4 flex items-center gap-2">
+                  <CalendarDays className="w-5 h-5 text-mint-500" />
+                  近一周概览
+                  <span className="text-sm font-normal text-warm-400 ml-auto">
+                    出勤 {weekOverview.attendedDays}/7 天
+                  </span>
+                </h3>
+                <div className="grid grid-cols-7 gap-2">
+                  {weekOverview.days.map((day) => (
+                    <div
+                      key={day.date}
+                      className={`text-center rounded-xl p-2 ${
+                        day.isToday
+                          ? 'bg-primary-100 ring-2 ring-primary-400'
+                          : day.checkIn
+                          ? 'bg-warm-50'
+                          : 'bg-warm-50/50'
+                      }`}
+                    >
+                      <p
+                        className={`text-xs mb-1 ${
+                          day.isToday ? 'text-primary-700 font-semibold' : 'text-warm-500'
+                        }`}
+                      >
+                        {day.weekday.slice(1)}
+                      </p>
+                      {day.checkIn ? (
+                        <div className="space-y-1.5">
+                          <div
+                            className={`w-6 h-6 mx-auto rounded-full flex items-center justify-center ${
+                              day.isToday ? 'bg-primary-200' : 'bg-mint-100'
+                            }`}
+                          >
+                            <Clock className="w-3 h-3 text-mint-600" />
+                          </div>
+                          <div className="text-[10px] text-warm-500">
+                            {day.napMinutes ? formatNapDuration(day.napMinutes) : '-'}
+                          </div>
+                          <div className="text-[10px]">
+                            {day.hasMedication && (
+                              <Pill className="w-3 h-3 text-rose-500 mx-auto" />
+                            )}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="py-2 text-warm-300 text-lg">·</div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-4 flex items-center justify-center gap-4 text-xs text-warm-400">
+                  <span className="flex items-center gap-1">
+                    <span className="w-2 h-2 bg-mint-200 rounded-full"></span>
+                    出勤
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Moon className="w-3 h-3" />
+                    午睡
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Pill className="w-3 h-3 text-rose-500" />
+                    服药
+                  </span>
+                </div>
+              </div>
+            )}
+
             <div className="bg-white rounded-2xl p-6 shadow-soft border border-warm-100">
               <h3 className="text-lg font-semibold text-warm-900 mb-4 flex items-center gap-2">
                 <Clock className="w-5 h-5 text-primary-500" />
-                接送记录
+                今日接送
               </h3>
               <div className="grid grid-cols-2 gap-4">
                 <div className="bg-mint-50 rounded-xl p-4">
@@ -142,6 +268,15 @@ export function ParentQuery() {
                   <span>今日接走：{attendanceRecord.guardianName}</span>
                 </div>
               )}
+              {attendanceRecord?.pickupNote && (
+                <div className="mt-2 flex items-start gap-2 text-sm">
+                  <MessageSquare className="w-4 h-4 text-sky-400 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <span className="text-sky-600">代接说明：</span>
+                    <span className="text-warm-700">{attendanceRecord.pickupNote}</span>
+                  </div>
+                </div>
+              )}
               {attendanceRecord?.checkInNote && (
                 <div className="mt-4 flex items-start gap-2 text-sm">
                   <MessageSquare className="w-4 h-4 text-warm-400 mt-0.5 flex-shrink-0" />
@@ -156,7 +291,7 @@ export function ParentQuery() {
             <div className="bg-white rounded-2xl p-6 shadow-soft border border-warm-100">
               <h3 className="text-lg font-semibold text-warm-900 mb-4 flex items-center gap-2">
                 <Utensils className="w-5 h-5 text-primary-500" />
-                吃饭情况
+                今日吃饭
               </h3>
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
@@ -184,7 +319,7 @@ export function ParentQuery() {
               <div className="bg-white rounded-2xl p-5 shadow-soft border border-warm-100">
                 <div className="flex items-center gap-2 mb-2">
                   <Moon className="w-5 h-5 text-mint-500" />
-                  <span className="text-warm-600 font-medium">午睡</span>
+                  <span className="text-warm-600 font-medium">今日午睡</span>
                 </div>
                 <p className="text-2xl font-bold text-warm-800">
                   {dailyRecord?.napDuration
@@ -208,7 +343,7 @@ export function ParentQuery() {
               <div className="bg-rose-50 rounded-2xl p-5 border border-rose-100">
                 <div className="flex items-center gap-2 mb-2">
                   <Pill className="w-5 h-5 text-rose-500" />
-                  <span className="text-rose-700 font-medium">服药情况</span>
+                  <span className="text-rose-700 font-medium">今日服药</span>
                 </div>
                 <p className="text-rose-800">{dailyRecord.medication}</p>
               </div>
